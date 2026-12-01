@@ -8,6 +8,14 @@
  */
 
 /**
+ * Request timeout for Wayback calls. Heavy domains need far more than a
+ * quick round trip: the CDX index scan for geocities.com takes about 45 s,
+ * so the timeout must clear that with headroom. Keep in step with
+ * UPSTREAM_TIMEOUT_MS in worker/proxy.ts.
+ */
+const REQUEST_TIMEOUT_MS = 60_000;
+
+/**
  * Error kinds for Wayback Machine operations.
  */
 export type WaybackErrorKind =
@@ -180,7 +188,7 @@ export class WaybackClient {
 
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 20_000);
+      const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
       let response: Response;
 
@@ -249,7 +257,7 @@ export class WaybackClient {
 
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 20_000);
+      const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
       const response = await fetch(availabilityUrl, {
         method: "GET",
@@ -336,7 +344,7 @@ export class WaybackClient {
 
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 20_000);
+      const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
       let response: Response;
 

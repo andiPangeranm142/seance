@@ -19,6 +19,21 @@ import { Article } from "../lib/extract";
 import { normalizeUrl } from "../lib/url";
 
 /**
+ * Max snapshots to try during one summon before giving up. The newest
+ * capture is often a redirect stub with no readable content (geocities.com:
+ * every capture from 2009 onward is a 197-byte Yahoo redirect), so a summon
+ * must walk back to an older capture instead of failing outright.
+ */
+const MAX_SUMMON_ATTEMPTS = 5;
+
+/**
+ * CDX record length below this is almost certainly a redirect stub, not a
+ * real page (geocities stubs: 534-858 bytes; real pages: 3,300+). Used only
+ * to order walk-back candidates, never to exclude the newest snapshot.
+ */
+const SUBSTANTIAL_RECORD_BYTES = 1_000;
+
+/**
  * Snapshot for fallback mode (no full article extraction).
  */
 export interface FallbackSnapshot {
@@ -121,15 +136,48 @@ export function useWayback(
           throw new WaybackError("no-snapshots", "No snapshots found for this URL");
         }
 
-        // Select the first (newest) snapshot
-        const firstSnapshot = snapshots[0];
-        setSelectedSnapshot(firstSnapshot);
-
-        // Fetch and extract the article
-        setState({ status: "summoning", progress: "Reconstructing the page…" });
-        const html = await client.fetchSnapshot(firstSnapshot);
-
-        const article = extractArticle(html, firstSnapshot);
+        // Try the newest snapshot first, then walk back to older captures
+        // with a substantial CDX record when the newest has no readable
+        // content (redirect stubs, closure notices). Proxy/network failures
+        // are not content problems: rethrow so the fallback path runs.
+        const candidates = [
+          snapshots[0],
+          ...snapshots
+            .slice(1)
+            .filter((s) => (s.length ?? 0) >= SUBSTANTIAL_RECORD_BYTES),
+        ];
+        let article: Article | null = null;
+        let lastContentError: WaybackError | null = null;
+        for (const candidate of candidates.slice(0, MAX_SUMMON_ATTEMPTS)) {
+          setSelectedSnapshot(candidate);
+          setState({
+            status: "summoning",
+            progress:
+              candidate === snapshots[0]
+                ? "Reconstructing the page…"
+                : "Newest snapshot was empty. Trying an older one…",
+          });
+          try {
+            const html = await client.fetchSnapshot(candidate);
+            article = extractArticle(html, candidate);
+            break;
+          } catch (candidateError) {
+            const candidateErr =
+              candidateError instanceof WaybackError
+                ? candidateError
+                : new WaybackError("network", String(candidateError));
+            if (candidateErr.kind === "proxy-down" || candidateErr.kind === "network") {
+              throw candidateErr;
+            }
+            lastContentError = candidateErr;
+          }
+        }
+        if (!article) {
+          throw (
+            lastContentError ??
+            new WaybackError("extraction-failed", "Could not extract content from this snapshot")
+          );
+        }
 
         // Success - enter reading state
         setState({ status: "reading", article, snapshots });

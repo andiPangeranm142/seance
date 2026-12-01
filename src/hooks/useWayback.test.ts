@@ -147,6 +147,40 @@ describe("useWayback", () => {
     expect(onResurrected).toHaveBeenCalledTimes(1);
   });
 
+  test("summon walks back to an older snapshot when the newest is a redirect stub", async () => {
+    // geocities.com: every capture from 2009 onward is a 197-byte Yahoo
+    // redirect stub (CDX length 534), while the 2007 capture is a real
+    // homepage (CDX length 4498). A summon must skip the stub and read the
+    // older capture instead of failing outright.
+    const stubHtml = `<html> <head> <meta http-equiv="refresh" content="0; url=https://smallbusiness.yahoo.com/webhosting?source=geocities" /> </head </html>`;
+    const cdxStubFirst = [
+      CDX_HEADER,
+      ["20190601015524", "http://www.geocities.com:80/", "200", "STUBDIGEST", "534"],
+      ["20070104042307", "http://www.geocities.com:80/", "200", "REALDIGEST", "4498"],
+    ];
+    vi.mocked(fetch).mockImplementation(async (input: RequestInfo | URL) => {
+      const decoded = decodeURIComponent(String(input));
+      if (decoded.includes("/cdx/search/cdx")) {
+        return mockResponse(JSON.stringify(cdxStubFirst));
+      }
+      if (decoded.includes("/web/20190601015524")) {
+        return mockResponse(stubHtml);
+      }
+      return mockResponse(snapshotExampleHtml);
+    });
+    const { result } = renderHook(() => useWayback(PROXY_URL));
+    await act(async () => {
+      await result.current.summon("http://geocities.com/");
+    });
+    await waitFor(() => expect(result.current.state.status).toBe("reading"));
+    // The readable capture is the 2007 one, not the 2019 stub
+    expect(result.current.selectedSnapshot?.timestamp).toBe("20070104042307");
+    if (result.current.state.status === "reading") {
+      expect(result.current.state.article.snapshot.timestamp).toBe("20070104042307");
+      expect(result.current.state.article.blocks.length).toBeGreaterThan(0);
+    }
+  });
+
   test("summon trims surrounding whitespace", async () => {
     const { result } = renderHook(() => useWayback(PROXY_URL));
     await act(async () => {

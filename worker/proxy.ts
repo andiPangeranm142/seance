@@ -6,13 +6,14 @@
  * directly (verified 22 Nov 2026). This worker forwards GET requests to the
  * Wayback Machine and adds permissive CORS headers.
  *
- * Safety: allow-listed hosts only, GET only, 5 MB response cap, 20 s upstream
- * timeout, no credentials forwarded, no cookies passed through.
+ * Safety: allow-listed hosts only, GET only, 5 MB response cap, 60 s upstream
+ * timeout (heavy CDX index scans, e.g. geocities.com, take about 45 s), no
+ * credentials forwarded, no cookies passed through.
  */
 
 const ALLOWED_HOSTS = new Set(["web.archive.org", "archive.org"]);
 const MAX_BYTES = 5 * 1024 * 1024;
-const UPSTREAM_TIMEOUT_MS = 20_000;
+const UPSTREAM_TIMEOUT_MS = 60_000;
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",

@@ -1,4 +1,4 @@
-name = "seance-wayback-proxy"
+name = "seance-proxy"
 main = "worker/proxy.ts"
 compatibility_date = "2026-11-22"
 

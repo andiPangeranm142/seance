@@ -20,6 +20,7 @@ import { useGraveyard } from "./hooks/useGraveyard";
 import type { Article } from "./lib/extract";
 import type { GraveyardEntry } from "./lib/storage";
 import type { Snapshot, WaybackError } from "./lib/wayback";
+import { normalizeUrl } from "./lib/url";
 
 // Get proxy URL from environment (or null for fallback mode)
 const proxyUrl = import.meta.env.VITE_WAYBACK_PROXY_URL ?? null;
@@ -48,8 +49,17 @@ export default function App(): React.ReactNode {
   }
 
   function addToGraveyard(article: Article): void {
+    // Store the normalized URL so re-summoning and de-duplication use the
+    // same form the user summoned. Keep the raw URL if it cannot be
+    // normalized (it came from the archive record, so this is defensive).
+    let url = article.snapshot.originalUrl;
+    try {
+      url = normalizeUrl(url);
+    } catch {
+      // Keep the raw URL.
+    }
     const entry = {
-      url: article.snapshot.originalUrl,
+      url,
       timestamp: article.snapshot.timestamp,
       title: article.title,
       resurrectedAt: new Date().toISOString(),

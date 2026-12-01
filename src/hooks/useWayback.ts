@@ -8,6 +8,7 @@
  * - idle: initial state, no URL entered
  * - summoning: URL entered, snapshots being fetched
  * - reading: snapshots available, article loaded
+ * - fallback: proxy unavailable, Availability API + embedded iframe used
  * - error: an error occurred (invalid URL, no snapshots, proxy down, etc.)
  */
 
@@ -15,6 +16,24 @@ import { useState, useCallback, useMemo, useRef } from "react";
 import { WaybackClient, WaybackError, Snapshot } from "../lib/wayback";
 import { extractArticle } from "../lib/extract";
 import { Article } from "../lib/extract";
+import { normalizeUrl } from "../lib/url";
+
+/**
+ * Snapshot for fallback mode (no full article extraction).
+ */
+export interface FallbackSnapshot {
+  timestamp: string;
+  originalUrl: string;
+  statusCode: number;
+}
+
+/**
+ * Fallback state for the hook.
+ */
+export interface FallbackState {
+  status: "fallback";
+  snapshot: FallbackSnapshot;
+}
 
 /**
  * Summon states for the hook.
@@ -23,6 +42,7 @@ export type SummonState =
   | { status: "idle" }
   | { status: "summoning"; progress: string }
   | { status: "reading"; article: Article; snapshots: Snapshot[] }
+  | FallbackState
   | { status: "error"; error: WaybackError };
 
 /**
@@ -38,6 +58,7 @@ export interface UseWaybackOptions {
 export interface UseWaybackReturn {
   state: SummonState;
   snapshots: Snapshot[];
+  fallbackSnapshot: FallbackSnapshot | null;
   selectedSnapshot: Snapshot | null;
   error: WaybackError | null;
   fallbackMode: boolean;
@@ -60,6 +81,7 @@ export function useWayback(
 ): UseWaybackReturn {
   const [state, setState] = useState<SummonState>({ status: "idle" });
   const [selectedSnapshot, setSelectedSnapshot] = useState<Snapshot | null>(null);
+  const [fallbackSnapshot, setFallbackSnapshot] = useState<FallbackSnapshot | null>(null);
   const stateRef = useRef<SummonState>(state);
 
   // Keep ref in sync with state
@@ -77,18 +99,12 @@ export function useWayback(
   // Summon a URL - fetch snapshots and load first one
   const summon = useCallback(
     async (url: string) => {
-      // Validate URL first before entering summoning state
+      // Validate and normalize the URL first, before entering summoning state.
+      // normalizeUrl lowercases scheme/host, drops default ports, strips
+      // tracking params, and throws on non-http(s) input (R1.1).
       let normalizedUrl: string;
       try {
-        const trimmed = url.trim();
-        const parsed = new URL(trimmed);
-        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-          throw new WaybackError("invalid-url", "URL must start with http:// or https://");
-        }
-        if (!parsed.hostname) {
-          throw new WaybackError("invalid-url", "URL must include a hostname");
-        }
-        normalizedUrl = trimmed;
+        normalizedUrl = normalizeUrl(url.trim());
       } catch {
         setState({ status: "error", error: new WaybackError("invalid-url", "Invalid URL format") });
         return;
@@ -124,8 +140,44 @@ export function useWayback(
         }
       } catch (error) {
         const err = error instanceof WaybackError ? error : new WaybackError("network", String(error));
+        
+        // If proxy is down or unavailable, try fallback mode
+        if (err.kind === "proxy-down" || err.kind === "network") {
+          try {
+            // Fetch closest snapshot via Availability API (direct, CORS-enabled)
+            const closest = await client.closestSnapshot(normalizedUrl);
+            
+            if (closest) {
+              // Fallback mode with closest snapshot
+              const fallbackSnap: FallbackSnapshot = {
+                timestamp: closest.timestamp,
+                originalUrl: closest.originalUrl,
+                statusCode: closest.statusCode,
+              };
+              setFallbackSnapshot(fallbackSnap);
+              setState({ status: "fallback", snapshot: fallbackSnap });
+              setSelectedSnapshot(null);
+              return;
+            }
+          } catch (fallbackError) {
+            // If Availability API also fails, treat as no-snapshots
+            const fallbackErr = fallbackError instanceof WaybackError 
+              ? fallbackError 
+              : new WaybackError("network", String(fallbackError));
+            if (fallbackErr.kind === "network") {
+              // Network error from Availability API - treat as no snapshots
+              setState({ status: "error", error: new WaybackError("no-snapshots", "No snapshots found for this URL") });
+              setSelectedSnapshot(null);
+              setFallbackSnapshot(null);
+              return;
+            }
+          }
+        }
+        
+        // Not proxy-down or no fallback snapshot found
         setState({ status: "error", error: err });
         setSelectedSnapshot(null);
+        setFallbackSnapshot(null);
       }
     },
     [client, options],
@@ -170,6 +222,7 @@ export function useWayback(
   return {
     state,
     snapshots,
+    fallbackSnapshot,
     selectedSnapshot,
     error,
     fallbackMode,

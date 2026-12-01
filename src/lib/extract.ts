@@ -36,12 +36,15 @@ export type Article = {
  * 
  * Process:
  * 1. Parse HTML with DOMParser
- * 2. Clone the document (Readability modifies its input)
- * 3. Remove scripts, styles, forms, iframes from the clone
- * 4. Run Readability to extract the main content
- * 5. Parse Readability's result.content into a new document
- * 6. Rewrite image and link URLs to archived copies
- * 7. Convert the result to ContentBlock[]
+ * 2. Point relative URLs at the original page with a base element, so
+ *    Readability resolves them against the original host (not the parser
+ *    document's own base, which would be the app's origin)
+ * 3. Clone the document (Readability modifies its input)
+ * 4. Remove scripts, styles, forms, iframes from the clone
+ * 5. Run Readability to extract the main content
+ * 6. Parse Readability's result.content into a new document
+ * 7. Rewrite image and link URLs to archived copies
+ * 8. Convert the result to ContentBlock[]
  * 
  * @param html - Raw HTML string from the archive
  * @param snapshot - The snapshot metadata
@@ -55,6 +58,21 @@ export function extractArticle(html: string, snapshot: Snapshot): Article {
 
   if (!doc.body) {
     throw new WaybackError("extraction-failed", "No body element found in HTML");
+  }
+
+  // Point relative URLs at the original page. Readability resolves relative
+  // image and link URLs against the document's base URL while extracting;
+  // without this they resolve against the parser document's own base (the
+  // app's origin in a browser, localhost in tests) and the archived copies
+  // would point at the wrong host.
+  const base = doc.createElement("base");
+  base.setAttribute("href", snapshot.originalUrl);
+  if (doc.head) {
+    doc.head.prepend(base);
+  } else {
+    const head = doc.createElement("head");
+    head.appendChild(base);
+    doc.documentElement.prepend(head);
   }
 
   // Clone the document - Readability modifies its input
@@ -121,7 +139,7 @@ function rewriteUrls(doc: Document, snapshot: Snapshot): void {
   images.forEach((img) => {
     const src = img.getAttribute("src");
     if (src) {
-      const rewritten = rewriteUrlToArchive(src, timestamp, "im_");
+      const rewritten = rewriteUrlToArchive(src, timestamp, "im_", snapshot.originalUrl);
       img.setAttribute("src", rewritten);
     }
   });
@@ -131,7 +149,7 @@ function rewriteUrls(doc: Document, snapshot: Snapshot): void {
   links.forEach((a) => {
     const href = a.getAttribute("href");
     if (href) {
-      const rewritten = rewriteUrlToArchive(href, timestamp, "");
+      const rewritten = rewriteUrlToArchive(href, timestamp, "", snapshot.originalUrl);
       a.setAttribute("href", rewritten);
     }
   });
@@ -139,11 +157,18 @@ function rewriteUrls(doc: Document, snapshot: Snapshot): void {
 
 /**
  * Rewrites a URL to its archived copy.
- * - Relative URLs (starting with / or without scheme) become archived copies
+ * - Relative URLs (root-relative, relative, protocol-relative) are resolved
+ *   against the original page URL first, so the archived copy keeps the
+ *   original host
  * - Absolute URLs with http/https become archived copies
  * - Special URLs (javascript:, data:, mailto:, tel:, #) are left unchanged
  */
-function rewriteUrlToArchive(url: string, timestamp: string, prefix: string): string {
+function rewriteUrlToArchive(
+  url: string,
+  timestamp: string,
+  prefix: string,
+  baseUrl: string,
+): string {
   // Skip special protocols
   if (url.match(/^(javascript:|data:|mailto:|tel:|#)/i)) {
     return url;
@@ -154,16 +179,11 @@ function rewriteUrlToArchive(url: string, timestamp: string, prefix: string): st
     return url;
   }
 
-  // Parse the URL
-  let parsed: URL | null = null;
+  // Resolve against the original page URL. Absolute URLs ignore the base;
+  // relative and protocol-relative URLs gain the original scheme and host.
+  let parsed: URL;
   try {
-    // Try to parse as absolute URL first
-    if (url.startsWith("http://") || url.startsWith("https://")) {
-      parsed = new URL(url);
-    } else {
-      // Relative URL - construct archive URL directly
-      return `https://web.archive.org/web/${timestamp}${prefix}/${url}`;
-    }
+    parsed = new URL(url, baseUrl);
   } catch {
     // If URL parsing fails, return as-is
     return url;

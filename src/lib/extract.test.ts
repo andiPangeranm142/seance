@@ -174,6 +174,13 @@ describe("extractArticle", () => {
         expect(img.src).toContain("web.archive.org");
         expect(img.src).toContain("im_");
       });
+
+      // Relative URLs resolve against the original page URL, so the
+      // archived copy keeps the original host (not just the path).
+      const exampleImage = images.find((img) => img.src.includes("/images/example.png"));
+      expect(exampleImage?.src).toContain("http://example.com/images/example.png");
+      const figureImage = images.find((img) => img.src.includes("/assets/graphics/figure1.jpg"));
+      expect(figureImage?.src).toContain("http://example.com/assets/graphics/figure1.jpg");
     });
 
     test("rewrites absolute image URLs", () => {

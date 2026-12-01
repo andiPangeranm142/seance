@@ -138,6 +138,22 @@ describe("useWayback", () => {
     await waitFor(() => expect(result.current.state.status).toBe("reading"));
   });
 
+  test("normalizes the summoned URL before querying (R1.1)", async () => {
+    const { result } = renderHook(() => useWayback(PROXY_URL));
+    await act(async () => {
+      await result.current.summon("HTTP://EXAMPLE.COM/Page/?utm_source=twitter");
+    });
+    await waitFor(() => expect(result.current.state.status).toBe("reading"));
+    // The client calls the worker with the full upstream URL as ?url=, and
+    // the upstream URL itself carries the queried URL as ?url=, so the
+    // fetched URL is double-encoded: decode twice to read it.
+    const firstCall = String(vi.mocked(fetch).mock.calls[0][0]);
+    const decoded = decodeURIComponent(decodeURIComponent(firstCall));
+    expect(decoded).toContain("url=http://example.com/Page/");
+    expect(decoded).not.toContain("utm_source");
+    expect(decoded).not.toContain("EXAMPLE.COM");
+  });
+
   test("summon with no snapshots sets no-snapshots error", async () => {
     mockFetchRoute([CDX_HEADER], snapshotExampleHtml);
     const { result } = renderHook(() => useWayback(PROXY_URL));

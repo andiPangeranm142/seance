@@ -35,9 +35,10 @@ flowchart LR
 5. **Graveyard** — every resurrection is kept in a local history so you can
    revisit past séances. No account, no server-side storage.
 
-No API key is needed for the core flow. An optional AI summary (user-provided
-OpenRouter key, stored only in the browser) is planned — it will summarize a
-resurrected page when present and is never required.
+No API key is needed for the core flow. An optional AI summary is available:
+with a user-provided OpenRouter key (stored only in the browser), the reader
+view offers a Summarize action that renders an inline summary. It is never
+required.
 
 ## Architecture
 

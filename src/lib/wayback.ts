@@ -290,7 +290,7 @@ export class WaybackClient {
 
       // The live API returns the full snapshot URL in `url`
       // (http://web.archive.org/web/<timestamp>/<original>); derive the original URL.
-      const originalUrl = deriveOriginalUrl(closest.url, closest.timestamp);
+      const originalUrl = deriveOriginalUrl(closest.url);
 
       return {
         timestamp: closest.timestamp,
@@ -431,7 +431,7 @@ interface AvailabilityResponse {
  * (http://web.archive.org/web/<timestamp>/<original>); older shapes
  * already carry the original URL, which passes through unchanged.
  */
-function deriveOriginalUrl(snapshotUrl: string, _timestamp: string): string {
+function deriveOriginalUrl(snapshotUrl: string): string {
   const match = snapshotUrl.match(/^https?:\/\/web\.archive\.org\/web\/\d{14}\/(.+)$/);
   if (match?.[1]) {
     return match[1];

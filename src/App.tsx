@@ -14,6 +14,7 @@ import Timeline from "./components/Timeline";
 import ReaderView from "./components/ReaderView";
 import Graveyard from "./components/Graveyard";
 import StatusBanner from "./components/StatusBanner";
+import SummaryPanel from "./components/SummaryPanel";
 import { useWayback } from "./hooks/useWayback";
 import { useGraveyard } from "./hooks/useGraveyard";
 import type { Article } from "./lib/extract";
@@ -148,6 +149,25 @@ export default function App(): React.ReactNode {
           <section className="reading-section" aria-label="Resurrected article">
             <ReaderView
               article={currentArticle}
+              summarySlot={
+                <SummaryPanel
+                  articleTitle={currentArticle.title}
+                  articleContent={currentArticle.blocks
+                    .map((b) => {
+                      if (b.type === "paragraph" || b.type === "heading" || b.type === "quote") {
+                        return b.text;
+                      }
+                      if (b.type === "list") {
+                        return b.items.map((item) => `• ${item}`).join("\n");
+                      }
+                      if (b.type === "code") {
+                        return `[Code block: ${b.text.slice(0, 100)}${b.text.length > 100 ? "…" : ""}]`;
+                      }
+                      return "";
+                    })
+                    .join("\n\n")}
+                />
+              }
             />
           </section>
         )}

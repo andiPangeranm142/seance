@@ -239,6 +239,203 @@ a {
   margin-bottom: 1.5rem;
 }
 
+/* SummaryPanel component styles */
+.summary-panel {
+  margin-top: 1rem;
+  margin-bottom: 1.5rem;
+  background: var(--bg-overlay);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+
+.summary-panel-empty {
+  background: var(--bg-raised);
+}
+
+.summary-panel-error {
+  border-color: var(--danger);
+  background: rgb(248 113 113 / 0.05);
+}
+
+.summary-panel-loaded {
+  background: var(--bg-raised);
+}
+
+.summary-panel-content {
+  margin-bottom: 1rem;
+}
+
+.summary-panel-title {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: var(--candle);
+}
+
+.summary-panel-description {
+  margin: 0;
+  color: var(--ink-dim);
+  font-size: 0.95rem;
+}
+
+.summary-panel-summary {
+  margin: 0.75rem 0 0;
+  color: var(--ink);
+  line-height: 1.6;
+  font-size: 1rem;
+}
+
+.summary-panel-error-message {
+  margin: 0.75rem 0 0;
+  color: var(--danger);
+  font-size: 0.95rem;
+}
+
+.summary-panel-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.summary-panel-summarize-button,
+.summary-panel-clear-button {
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--candle-dim);
+  border-radius: 0.5rem;
+  background: var(--candle);
+  color: #0d0a14;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.summary-panel-summarize-button:hover,
+.summary-panel-clear-button:hover {
+  background: var(--candle-dim);
+  color: #fff;
+}
+
+.summary-panel-summarize-button:focus-visible,
+.summary-panel-clear-button:focus-visible {
+  outline: 2px solid var(--candle);
+  outline-offset: 2px;
+}
+
+.summary-panel-settings {
+  min-width: 200px;
+}
+
+/* Summary API key settings */
+.summary-api-key-button,
+.summary-api-key-save,
+.summary-api-key-cancel,
+.summary-api-key-clear {
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.summary-api-key-button:hover,
+.summary-api-key-save:hover,
+.summary-api-key-clear:hover {
+  background: var(--bg-overlay);
+  color: var(--candle);
+}
+
+.summary-api-key-cancel:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.summary-api-key-button:focus-visible,
+.summary-api-key-save:focus-visible,
+.summary-api-key-cancel:focus-visible,
+.summary-api-key-clear:focus-visible {
+  outline: 2px solid var(--candle);
+  outline-offset: 2px;
+}
+
+.summary-api-key-input {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.summary-api-key-input-field {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+.summary-api-key-input-field:focus {
+  outline: 2px solid var(--candle);
+  outline-offset: 1px;
+}
+
+.summary-api-key-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.summary-api-key-save {
+  background: var(--candle);
+  color: #0d0a14;
+  font-weight: 500;
+}
+
+.summary-api-key-save:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.summary-api-key-display {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.45rem 0.65rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+}
+
+.summary-api-key-status {
+  font-size: 0.85rem;
+  color: var(--ink-dim);
+}
+
+.summary-api-key-clear {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.8rem;
+}
+
+.summary-api-key-error {
+  margin: 0.25rem 0 0;
+  color: var(--danger);
+  font-size: 0.85rem;
+}
+
+.summary-api-key-success {
+  margin: 0.25rem 0 0;
+  color: var(--success);
+  font-size: 0.85rem;
+}
+
 .readerview-content {
   line-height: 1.7;
 }

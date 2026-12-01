@@ -117,10 +117,13 @@ fast-check library instead.
 
 ## Deployment
 
+Live demo: https://andipangeranm142.github.io/seance/
+
 The production build (`dist/`) is published to the `gh-pages` branch and
-served by GitHub Pages; the live demo URL is added here once deployed. The
-Worker is deployed separately with `npm run worker:deploy`, and its URL goes
-into `VITE_WAYBACK_PROXY_URL` at build time.
+served by GitHub Pages. The Worker (`seance-proxy`) is deployed separately
+with `npm run worker:deploy` at
+https://seance-proxy.andipangeranm142.workers.dev, and its URL goes into
+`VITE_WAYBACK_PROXY_URL` at build time.
 
 ## License
 

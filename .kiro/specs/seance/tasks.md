@@ -114,7 +114,7 @@ non-functional section.
     click; StatusBanner announces state changes to assistive tech.
     (R5.2, R5.3, R6.2, R8.3)
 
-- [ ] **T12. Wayback MCP server (tools/mcp-wayback/) + enable it**
+- [x] **T12. Wayback MCP server (tools/mcp-wayback/) + enable it**
   - Build a small stdio MCP server with `@modelcontextprotocol/sdk`
     exposing two tools: `wayback_closest` (Availability API lookup for a
     URL) and `wayback_timeline` (CDX query via the public CDX endpoint,

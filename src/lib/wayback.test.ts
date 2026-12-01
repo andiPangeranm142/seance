@@ -22,10 +22,12 @@ const __dirname = path.dirname(__filename);
 const cdxExamplePath = path.join(__dirname, "__fixtures__/cdx-example.json");
 const availabilityExamplePath = path.join(__dirname, "__fixtures__/availability-example.json");
 const availabilityNoSnapshotsPath = path.join(__dirname, "__fixtures__/availability-no-snapshots.json");
+const availabilityRealShapePath = path.join(__dirname, "__fixtures__/availability-real-shape.json");
 
 const cdxExampleData = JSON.parse(fs.readFileSync(cdxExamplePath, "utf-8"));
 const availabilityExampleData = JSON.parse(fs.readFileSync(availabilityExamplePath, "utf-8"));
 const availabilityNoSnapshotsData = JSON.parse(fs.readFileSync(availabilityNoSnapshotsPath, "utf-8"));
+const availabilityRealShapeData = JSON.parse(fs.readFileSync(availabilityRealShapePath, "utf-8"));
 
 // Mock fetch globally
 vi.stubGlobal("fetch", vi.fn());
@@ -448,6 +450,16 @@ describe("WaybackClient", () => {
       expect(snapshot).not.toBeNull();
       expect(snapshot?.timestamp).toBe("20261122154555");
       expect(snapshot?.originalUrl).toBe("http://example.com/");
+      expect(snapshot?.statusCode).toBe(200);
+    });
+
+    test("parses the live Availability API shape (status + snapshot URL)", async () => {
+      setupMockFetch(availabilityRealShapeData);
+
+      const snapshot = await client.closestSnapshot("https://example.com");
+      expect(snapshot).not.toBeNull();
+      expect(snapshot?.timestamp).toBe("20261201010303");
+      expect(snapshot?.originalUrl).toBe("https://example.com/");
       expect(snapshot?.statusCode).toBe(200);
     });
 

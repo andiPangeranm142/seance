@@ -277,18 +277,22 @@ export class WaybackClient {
         return null;
       }
 
-      // Parse status code
-      const statusCode = typeof closest.statuscode === "string"
-        ? parseInt(closest.statuscode, 10)
-        : closest.statuscode;
+      // Parse status code — the live API uses `status`, older captures use `statuscode`
+      const rawStatus = closest.status ?? closest.statuscode;
+      const statusCode =
+        typeof rawStatus === "string" ? parseInt(rawStatus, 10) : rawStatus;
 
-      if (isNaN(statusCode)) {
+      if (typeof statusCode !== "number" || isNaN(statusCode)) {
         return null;
       }
 
+      // The live API returns the full snapshot URL in `url`
+      // (http://web.archive.org/web/<timestamp>/<original>); derive the original URL.
+      const originalUrl = deriveOriginalUrl(closest.url, closest.timestamp);
+
       return {
         timestamp: closest.timestamp,
-        originalUrl: closest.url,
+        originalUrl,
         statusCode,
         digest: closest.checksum,
         length: closest.length ? parseInt(closest.length, 10) : undefined,
@@ -408,9 +412,25 @@ interface AvailabilityResponse {
     closest?: {
       url: string;
       timestamp: string;
-      statuscode: string | number;
+      status?: string | number;
+      statuscode?: string | number;
+      available?: boolean;
       checksum?: string;
       length?: string;
     };
   };
+}
+
+/**
+ * Derive the original URL from an Availability API snapshot URL.
+ * The live API returns the full snapshot URL
+ * (http://web.archive.org/web/<timestamp>/<original>); older shapes
+ * already carry the original URL, which passes through unchanged.
+ */
+function deriveOriginalUrl(snapshotUrl: string, _timestamp: string): string {
+  const match = snapshotUrl.match(/^https?:\/\/web\.archive\.org\/web\/\d{14}\/(.+)$/);
+  if (match?.[1]) {
+    return match[1];
+  }
+  return snapshotUrl;
 }

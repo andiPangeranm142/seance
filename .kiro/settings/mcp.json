@@ -18,7 +18,6 @@
         "*"
       ],
       "command": "node",
-      "disabled": true,
       "timeout": 30000
     }
   }

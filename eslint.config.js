@@ -15,7 +15,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["*.config.{ts,js}", "worker/**/*.ts"],
+    files: ["*.config.{ts,js}", "worker/**/*.ts", "tools/mcp-wayback/**/*.mjs"],
     languageOptions: {
       globals: { ...globals.node },
     },

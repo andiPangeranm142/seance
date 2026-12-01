@@ -247,10 +247,12 @@ async function listSnapshots(url, proxyUrl = null) {
   // Collapse on timestamp:6 (monthly) to reduce rows
   // Filter for statuscode:200 (successful captures)
   // Output format: json
+  // The worker proxy takes the full upstream URL as ?url= (see worker/proxy.ts).
   const encodedUrl = encodeURIComponent(url);
+  const upstreamCdx = `https://web.archive.org/cdx/search/cdx?url=${encodedUrl}&collapse=timestamp:6&filter=statuscode:200&fl=timestamp,original,statuscode,digest,length&limit=200&output=json`;
   const cdxUrl = proxyUrl
-    ? `${proxyUrl}/cdx/search/cdx?url=${encodedUrl}&collapse=timestamp:6&filter=statuscode:200&fl=timestamp,original,statuscode,digest,length&limit=200&output=json`
-    : `https://web.archive.org/cdx/search/cdx?url=${encodedUrl}&collapse=timestamp:6&filter=statuscode:200&fl=timestamp,original,statuscode,digest,length&limit=200&output=json`;
+    ? `${proxyUrl}/?url=${encodeURIComponent(upstreamCdx)}`
+    : upstreamCdx;
 
   try {
     const controller = new AbortController();

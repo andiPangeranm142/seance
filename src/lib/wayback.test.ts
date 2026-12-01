@@ -440,6 +440,16 @@ describe("WaybackClient", () => {
 
       await expect(client.listSnapshots("http://example.com/")).rejects.toBeInstanceOf(WaybackError);
     });
+
+    test("calls the worker proxy with the full upstream URL as ?url=", async () => {
+      setupMockFetch(cdxExampleData);
+
+      await client.listSnapshots("http://example.com/");
+      const calledUrl = String(vi.mocked(fetch).mock.calls[0][0]);
+      expect(calledUrl.startsWith("http://localhost:8787/?url=")).toBe(true);
+      const upstream = new URL(calledUrl).searchParams.get("url") ?? "";
+      expect(upstream.startsWith("https://web.archive.org/cdx/search/cdx?url=")).toBe(true);
+    });
   });
 
   describe("closestSnapshot", () => {
@@ -538,6 +548,21 @@ describe("WaybackClient", () => {
 
       const result = await client.fetchSnapshot(snapshot);
       expect(result).toBe(html);
+    });
+
+    test("calls the worker proxy with the full upstream URL as ?url=", async () => {
+      setupMockFetch("<html><body>Test page</body></html>");
+
+      const snapshot: Snapshot = {
+        timestamp: "20261122030900",
+        originalUrl: "http://example.com/",
+        statusCode: 200,
+      };
+      await client.fetchSnapshot(snapshot);
+      const calledUrl = String(vi.mocked(fetch).mock.calls[0][0]);
+      expect(calledUrl.startsWith("http://localhost:8787/?url=")).toBe(true);
+      const upstream = new URL(calledUrl).searchParams.get("url") ?? "";
+      expect(upstream).toBe("https://web.archive.org/web/20261122030900id_/http%3A%2F%2Fexample.com%2F");
     });
 
     test("throws WaybackError for snapshot too large", async () => {

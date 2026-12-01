@@ -171,10 +171,12 @@ export class WaybackClient {
     // Collapse on timestamp:6 (monthly) to reduce rows
     // Filter for statuscode:200 (successful captures)
     // Output format: json
+    // The worker proxy takes the full upstream URL as ?url= (see worker/proxy.ts).
     const encodedUrl = encodeURIComponent(url);
+    const upstreamCdx = `https://web.archive.org/cdx/search/cdx?url=${encodedUrl}&collapse=timestamp:6&filter=statuscode:200&fl=timestamp,original,statuscode,digest,length&limit=200&output=json`;
     const cdxUrl = this.proxyUrl
-      ? `${this.proxyUrl}/cdx/search/cdx?url=${encodedUrl}&collapse=timestamp:6&filter=statuscode:200&fl=timestamp,original,statuscode,digest,length&limit=200&output=json`
-      : `https://web.archive.org/cdx/search/cdx?url=${encodedUrl}&collapse=timestamp:6&filter=statuscode:200&fl=timestamp,original,statuscode,digest,length&limit=200&output=json`;
+      ? `${this.proxyUrl}/?url=${encodeURIComponent(upstreamCdx)}`
+      : upstreamCdx;
 
     try {
       const controller = new AbortController();
@@ -325,10 +327,12 @@ export class WaybackClient {
 
     // Construct snapshot URL via proxy
     // The id_ suffix returns original HTML without Wayback toolbar
+    // The worker proxy takes the full upstream URL as ?url= (see worker/proxy.ts).
     const encodedUrl = encodeURIComponent(snapshot.originalUrl);
+    const upstreamSnapshot = `https://web.archive.org/web/${snapshot.timestamp}id_/${encodedUrl}`;
     const snapshotUrl = this.proxyUrl
-      ? `${this.proxyUrl}/web/${snapshot.timestamp}id_/${encodedUrl}`
-      : `https://web.archive.org/web/${snapshot.timestamp}id_/${encodedUrl}`;
+      ? `${this.proxyUrl}/?url=${encodeURIComponent(upstreamSnapshot)}`
+      : upstreamSnapshot;
 
     try {
       const controller = new AbortController();

@@ -71,7 +71,10 @@ function mockResponse(bodyText: string, ok = true, status = 200) {
 function mockFetchRoute(cdxBody: unknown, snapshotBody: string) {
   vi.mocked(fetch).mockImplementation(async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.includes("/cdx/search/cdx")) {
+    // The client calls the worker proxy with the full upstream URL as ?url=
+    // (see worker/proxy.ts), so match on the decoded URL.
+    const decoded = decodeURIComponent(url);
+    if (decoded.includes("/cdx/search/cdx")) {
       return mockResponse(JSON.stringify(cdxBody));
     }
     return mockResponse(snapshotBody);

@@ -241,3 +241,84 @@ a {
   font-family: var(--font-body);
   font-size: 1rem;
 }
+
+/* ReaderView component styles */
+.readerview {
+  margin-top: 2rem;
+}
+
+.readerview-header {
+  margin-bottom: 1.5rem;
+}
+
+.readerview-title {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  margin: 0 0 0.75rem;
+}
+
+.readerview-meta {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.readerview-meta p {
+  margin: 0.25rem 0;
+  overflow-wrap: anywhere;
+}
+
+.readerview-summary-action {
+  margin-bottom: 1.5rem;
+}
+
+.readerview-content {
+  line-height: 1.7;
+}
+
+.readerview-content img {
+  max-width: 100%;
+  height: auto;
+}
+
+.readerview-content pre {
+  overflow-x: auto;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+.readerview-footer {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.readerview-export {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.readerview-export-button {
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.readerview-export-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.readerview-empty {
+  padding: 2rem 0;
+  text-align: center;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 1rem;
+}

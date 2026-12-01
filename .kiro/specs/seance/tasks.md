@@ -94,7 +94,7 @@ non-functional section.
     entry calls `onSelect` with that snapshot; failed entries stay visible
     with an error note. (R2.1, R2.2, R2.4)
 
-- [ ] **T10. ReaderView component + tests**
+- [x] **T10. ReaderView component + tests**
   - Renders `Article` blocks (headings, paragraphs, quotes, lists, images,
     code), snapshot date + original URL + archive.org link, export buttons,
     and the summary action slot.

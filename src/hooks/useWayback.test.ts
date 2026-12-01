@@ -23,6 +23,9 @@ const snapshotExampleHtml = fs.readFileSync(
   path.join(__dirname, "../lib/__fixtures__/snapshot-example.html"),
   "utf-8",
 );
+const availabilityExampleData = JSON.parse(
+  fs.readFileSync(path.join(__dirname, "../lib/__fixtures__/availability-real-shape.json"), "utf-8"),
+);
 
 const PROXY_URL = "https://proxy.test";
 const CDX_HEADER = ["timestamp", "original", "statuscode", "digest", "length"];
@@ -81,6 +84,19 @@ function mockFetchRoute(cdxBody: unknown, snapshotBody: string) {
   });
 }
 
+function mockAvailabilityRoute(availabilityBody: unknown) {
+  vi.mocked(fetch).mockImplementation(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    // Availability API is called directly at archive.org/wayback/available
+    const decoded = decodeURIComponent(url);
+    if (decoded.includes("/wayback/available")) {
+      return mockResponse(JSON.stringify(availabilityBody));
+    }
+    // For other URLs (should not happen in pure availability fallback tests)
+    return mockResponse(cdxExampleData);
+  });
+}
+
 describe("useWayback", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -91,6 +107,7 @@ describe("useWayback", () => {
     const { result } = renderHook(() => useWayback(PROXY_URL));
     expect(result.current.state.status).toBe("idle");
     expect(result.current.snapshots).toEqual([]);
+    expect(result.current.fallbackSnapshot).toBeNull();
     expect(result.current.selectedSnapshot).toBeNull();
     expect(result.current.error).toBeNull();
     expect(result.current.fallbackMode).toBe(false);
@@ -164,23 +181,66 @@ describe("useWayback", () => {
     expect(result.current.error?.kind).toBe("no-snapshots");
   });
 
-  test("summon with a proxy error sets proxy-down", async () => {
-    vi.mocked(fetch).mockResolvedValue(mockResponse("Bad gateway", false, 502));
+  // Updated: proxy-down now falls back to Availability API instead of erroring
+  test("summon with a proxy error falls back to Availability API", async () => {
+    // Route proxy calls to return 502, but Availability API returns a snapshot
+    vi.mocked(fetch).mockImplementation(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      const decoded = decodeURIComponent(url);
+      // Proxy CDX returns 502
+      if (decoded.includes("/cdx/search/cdx")) {
+        return mockResponse("Bad gateway", false, 502);
+      }
+      // Availability API returns a snapshot
+      if (decoded.includes("/wayback/available")) {
+        return mockResponse(JSON.stringify(availabilityExampleData));
+      }
+      return mockResponse(snapshotExampleHtml);
+    });
+
     const { result } = renderHook(() => useWayback(PROXY_URL));
     await act(async () => {
       await result.current.summon("http://example.com/");
     });
-    await waitFor(() => expect(result.current.state.status).toBe("error"));
-    expect(result.current.error?.kind).toBe("proxy-down");
+    await waitFor(() => expect(result.current.state.status).toBe("fallback"));
+    expect(result.current.fallbackSnapshot).not.toBeNull();
+    if (result.current.state.status === "fallback") {
+      expect(result.current.state.snapshot.timestamp).toBe("20261201010303");
+      expect(result.current.state.snapshot.statusCode).toBe(200);
+    }
   });
 
-  test("summon without a proxy fails with proxy-down", async () => {
+  // Updated: null proxy now uses Availability API instead of erroring
+  test("summon without a proxy falls back to Availability API", async () => {
+    // Route Availability API to return a snapshot
+    mockAvailabilityRoute(availabilityExampleData);
+
+    const { result } = renderHook(() => useWayback(null));
+    await act(async () => {
+      await result.current.summon("http://example.com/");
+    });
+    await waitFor(() => expect(result.current.state.status).toBe("fallback"));
+    expect(result.current.fallbackSnapshot).not.toBeNull();
+    if (result.current.state.status === "fallback") {
+      expect(result.current.state.snapshot.timestamp).toBe("20261201010303");
+      expect(result.current.state.snapshot.statusCode).toBe(200);
+    }
+  });
+
+  test("summon with Availability API reporting no snapshot sets no-snapshots error", async () => {
+    // Route Availability API to return no snapshot
+    const noSnapshotData = {
+      archived_snapshots: {},
+      url: "https://example.com/",
+    };
+    mockAvailabilityRoute(noSnapshotData);
+
     const { result } = renderHook(() => useWayback(null));
     await act(async () => {
       await result.current.summon("http://example.com/");
     });
     await waitFor(() => expect(result.current.state.status).toBe("error"));
-    expect(result.current.error?.kind).toBe("proxy-down");
+    expect(result.current.error?.kind).toBe("no-snapshots");
   });
 
   test("selectSnapshot loads the chosen snapshot", async () => {

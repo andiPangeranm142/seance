@@ -5,6 +5,7 @@
  * - idle: initial state, waiting for URL input
  * - summoning: URL entered, fetching snapshots
  * - reading: article loaded and displayed
+ * - fallback: proxy unavailable, embedded iframe with Availability API
  * - error: an error occurred
  */
 
@@ -29,7 +30,7 @@ const proxyUrl = import.meta.env.VITE_WAYBACK_PROXY_URL ?? null;
  * Main App component - orchestrates the séance lifecycle.
  */
 export default function App(): React.ReactNode {
-  const { state, snapshots, selectedSnapshot, error, fallbackMode, progress, summon, selectSnapshot, clearError } = useWayback(
+  const { state, snapshots, fallbackSnapshot, selectedSnapshot, error, fallbackMode, progress, summon, selectSnapshot, clearError } = useWayback(
     proxyUrl,
     {
       onResurrected: handleResurrected,
@@ -115,6 +116,7 @@ export default function App(): React.ReactNode {
   // Determine the current view based on state
   const isSummoning = state.status === "summoning";
   const isReading = state.status === "reading";
+  const isFallback = state.status === "fallback";
   const isError = state.status === "error";
 
   // Get progress text for StatusBanner (StatusBanner expects string | undefined, not null)
@@ -131,13 +133,13 @@ export default function App(): React.ReactNode {
       <main className="app-main">
         {/* Status banner - loading, error, or fallback notices */}
         <StatusBanner
-          status={isSummoning ? "loading" : isError ? "error" : fallbackMode ? "fallback" : "idle"}
+          status={isSummoning ? "loading" : isError ? "error" : isFallback ? "fallback" : "idle"}
           message={isError && error ? getErrorMessage(error) : undefined}
           stage={progressText}
         />
 
-        {/* Fallback mode notice (when proxy is not configured) */}
-        {fallbackMode && !isSummoning && !isError && (
+        {/* Fallback mode notice (when proxy is not configured and not summoning/error) */}
+        {fallbackMode && !isSummoning && !isError && !isFallback && (
           <div className="status-banner status-banner-fallback" role="status" aria-live="polite">
             <p className="status-banner-message status-banner-message-fallback">
               Using fallback mode — proxy unavailable. Limited functionality.
@@ -182,6 +184,43 @@ export default function App(): React.ReactNode {
           </section>
         )}
 
+        {/* Fallback mode: show embedded iframe with closest snapshot */}
+        {isFallback && fallbackSnapshot && (
+          <section className="fallback-section" aria-label="Fallback archive view">
+            <div className="status-banner status-banner-fallback" role="status" aria-live="polite">
+              <p className="status-banner-message status-banner-message-fallback">
+                <strong>Proxy unavailable.</strong> Showing closest snapshot from the Wayback Machine in an embedded frame.
+                Timeline, reader view, and export require the proxy.
+              </p>
+            </div>
+
+            {/* 
+              Fallback iframe - shows the snapshot with the Wayback toolbar.
+              Sandbox flags:
+              - allow-forms: Allows forms (needed for archive interaction)
+              - allow-popups: Allows popups (needed for archive links)
+              - allow-scripts: Allows scripts (needed for archive page to render)
+              - allow-same-origin: Allows same-origin content (needed for archive)
+              - allow-modals: Allows modals (needed for some archive features)
+              
+              NOTE: We intentionally DO NOT use allow-top-navigation or allow-pointer-lock
+              to prevent the iframe from taking over our page or accessing device features.
+              This keeps the embedded archive isolated while still functional.
+            */}
+            <div className="fallback-iframe-wrapper">
+              <iframe
+                className="fallback-iframe"
+                src={`https://web.archive.org/web/${fallbackSnapshot.timestamp}/${fallbackSnapshot.originalUrl}`}
+                title={`Archive snapshot from ${fallbackSnapshot.timestamp}`}
+                sandbox="allow-forms allow-popups allow-scripts allow-same-origin allow-modals"
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                allow="encrypted-media; picture-in-picture"
+              />
+            </div>
+          </section>
+        )}
+
         {/* Timeline (always show when snapshots exist, even during reading) */}
         {(snapshots.length > 0 || isError) && (
           <section className="timeline-section" aria-label="Snapshot timeline">
@@ -218,14 +257,16 @@ export default function App(): React.ReactNode {
           </section>
         )}
 
-        {/* Graveyard */}
-        <section className="graveyard-section" aria-label="Resurrection graveyard">
-          <Graveyard
-            entries={entries}
-            onResummon={handleReSummon}
-            onRemove={handleRemoveGraveyard}
-          />
-        </section>
+        {/* Graveyard - only show in non-fallback mode */}
+        {!isFallback && (
+          <section className="graveyard-section" aria-label="Resurrection graveyard">
+            <Graveyard
+              entries={entries}
+              onResummon={handleReSummon}
+              onRemove={handleRemoveGraveyard}
+            />
+          </section>
+        )}
       </main>
 
       <footer className="app-footer">

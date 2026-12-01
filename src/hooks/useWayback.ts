@@ -159,6 +159,12 @@ export function useWayback(
               setSelectedSnapshot(null);
               return;
             }
+            
+            // Closest snapshot is null - no snapshots found via Availability API
+            setState({ status: "error", error: new WaybackError("no-snapshots", "No snapshots found for this URL") });
+            setSelectedSnapshot(null);
+            setFallbackSnapshot(null);
+            return;
           } catch (fallbackError) {
             // If Availability API also fails, treat as no-snapshots
             const fallbackErr = fallbackError instanceof WaybackError 

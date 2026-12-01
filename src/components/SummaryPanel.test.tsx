@@ -55,7 +55,7 @@ describe("SummaryPanel", () => {
     mockedLoadApiKey.mockReturnValue("test-key");
     mockedCallOpenRouter.mockResolvedValue({
       summary: "A short summary.",
-      model: "google/gemma-4-31b-it:free",
+      model: "baidu/ernie-5.5-flash-preview:free",
     });
 
     render(

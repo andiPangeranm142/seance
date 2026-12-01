@@ -82,7 +82,7 @@ Provide a brief summary of the main points in 2-3 sentences.`;
         "X-Title": "Séance",
       },
       body: JSON.stringify({
-        model: "google/gemma-4-31b-it:free",
+        model: "baidu/ernie-5.5-flash-preview:free",
         messages: [
           {
             role: "system",

@@ -1,8 +1,114 @@
 /**
- * Scaffold shell. The full implementation is built task-by-task by Kiro CLI
- * from the spec in `.kiro/specs/seance/` — see `tasks.md` for the plan.
+ * Séance - Main application component.
+ * 
+ * Manages the full summon lifecycle:
+ * - idle: initial state, waiting for URL input
+ * - summoning: URL entered, fetching snapshots
+ * - reading: article loaded and displayed
+ * - error: an error occurred
  */
-export default function App() {
+
+import { useState } from "react";
+import SummonForm from "./components/SummonForm";
+import Timeline from "./components/Timeline";
+import ReaderView from "./components/ReaderView";
+import Graveyard from "./components/Graveyard";
+import StatusBanner from "./components/StatusBanner";
+import { useWayback } from "./hooks/useWayback";
+import { useGraveyard } from "./hooks/useGraveyard";
+import type { Article } from "./lib/extract";
+import type { GraveyardEntry } from "./lib/storage";
+import type { Snapshot, WaybackError } from "./lib/wayback";
+
+// Get proxy URL from environment (or null for fallback mode)
+const proxyUrl = import.meta.env.VITE_WAYBACK_PROXY_URL ?? null;
+
+/**
+ * Main App component - orchestrates the séance lifecycle.
+ */
+export default function App(): React.ReactNode {
+  const { state, snapshots, selectedSnapshot, error, fallbackMode, progress, summon, selectSnapshot, clearError } = useWayback(
+    proxyUrl,
+    {
+      onResurrected: handleResurrected,
+    },
+  );
+  const { entries, addEntry, removeEntry } = useGraveyard();
+
+  // Track the current article for graveyard storage
+  const [currentArticle, setCurrentArticle] = useState<Article | null>(null);
+
+  // Track failed snapshots (failed to load individually)
+  const [failedSnapshots, setFailedSnapshots] = useState<Map<string, string>>(new Map());
+
+  function handleResurrected(article: Article): void {
+    setCurrentArticle(article);
+    addToGraveyard(article);
+  }
+
+  function addToGraveyard(article: Article): void {
+    const entry = {
+      url: article.snapshot.originalUrl,
+      timestamp: article.snapshot.timestamp,
+      title: article.title,
+      resurrectedAt: new Date().toISOString(),
+    };
+    addEntry(entry);
+  }
+
+  function handleSummon(rawUrl: string): void {
+    // Clear previous state before summoning
+    clearError();
+    setCurrentArticle(null);
+    setFailedSnapshots(new Map());
+    summon(rawUrl);
+  }
+
+  function handleSelectSnapshot(snapshot: Snapshot): void {
+    // Clear current article to show loading state
+    setCurrentArticle(null);
+    selectSnapshot(snapshot);
+  }
+
+  function handleReSummon(entry: GraveyardEntry): void {
+    // Clear state before re-summoning
+    clearError();
+    setCurrentArticle(null);
+    setFailedSnapshots(new Map());
+    summon(entry.url);
+  }
+
+  function handleRemoveGraveyard(url: string): void {
+    removeEntry(url);
+  }
+
+  function getErrorMessage(err: WaybackError): string {
+    switch (err.kind) {
+      case "invalid-url":
+        return "Invalid URL. Please enter a valid http:// or https:// URL.";
+      case "no-snapshots":
+        return "No snapshots found for this URL. Try the domain without a path.";
+      case "proxy-down":
+        return "The archive proxy is unavailable. Try again later.";
+      case "snapshot-too-large":
+        return "The snapshot is too large to reconstruct.";
+      case "extraction-failed":
+        return "Could not extract content from this snapshot.";
+      case "network":
+        return "Network error. Please check your connection.";
+      default:
+        return "An unexpected error occurred.";
+    }
+  }
+
+  // Determine the current view based on state
+  const isSummoning = state.status === "summoning";
+  const isReading = state.status === "reading";
+  const isError = state.status === "error";
+
+  // Get progress text for StatusBanner (StatusBanner expects string | undefined, not null)
+  const progressText = isSummoning ? progress : undefined;
+
   return (
     <div className="app-shell">
       <header className="hero">
@@ -11,15 +117,84 @@ export default function App() {
         <p className="hero-tagline">Paste a dead link. Watch it come back to life.</p>
       </header>
 
-      <main>
-        <section className="placeholder-card" aria-label="Build status">
-          <h2>The séance is being prepared</h2>
-          <p>
-            The summoning circle is drawn and the spec is written — the app
-            itself is built by Kiro CLI from{" "}
-            <code>.kiro/specs/seance/tasks.md</code>. Come back after the first
-            implementation wave.
-          </p>
+      <main className="app-main">
+        {/* Status banner - loading, error, or fallback notices */}
+        <StatusBanner
+          status={isSummoning ? "loading" : isError ? "error" : fallbackMode ? "fallback" : "idle"}
+          message={isError && error ? getErrorMessage(error) : undefined}
+          stage={progressText}
+        />
+
+        {/* Fallback mode notice (when proxy is not configured) */}
+        {fallbackMode && !isSummoning && !isError && (
+          <div className="status-banner status-banner-fallback" role="status" aria-live="polite">
+            <p className="status-banner-message status-banner-message-fallback">
+              Using fallback mode — proxy unavailable. Limited functionality.
+            </p>
+          </div>
+        )}
+
+        {/* Main content areas */}
+        <section className="summon-section" aria-label="Summon dead link">
+          <SummonForm
+            busy={isSummoning}
+            progressText={progress}
+            onSummon={handleSummon}
+          />
+        </section>
+
+        {/* Reading view */}
+        {isReading && currentArticle && (
+          <section className="reading-section" aria-label="Resurrected article">
+            <ReaderView
+              article={currentArticle}
+            />
+          </section>
+        )}
+
+        {/* Timeline (always show when snapshots exist, even during reading) */}
+        {(snapshots.length > 0 || isError) && (
+          <section className="timeline-section" aria-label="Snapshot timeline">
+            <h2 className="timeline-section-title">Timeline</h2>
+            <Timeline
+              snapshots={snapshots}
+              selectedTimestamp={selectedSnapshot?.timestamp}
+              failed={failedSnapshots}
+              onSelect={handleSelectSnapshot}
+            />
+          </section>
+        )}
+
+        {/* Error state (no snapshots) */}
+        {isError && (
+          <section className="error-section" aria-label="Error">
+            <div className="error-card" role="alert">
+              <h2>Resurrection failed</h2>
+              <p>{getErrorMessage(error!)}</p>
+              {error?.kind === "proxy-down" && (
+                <p>
+                  The proxy is unavailable. Set <code>VITE_WAYBACK_PROXY_URL</code> in your environment
+                  or deploy the Cloudflare Worker proxy.
+                </p>
+              )}
+              <button
+                type="button"
+                className="summon-form-button"
+                onClick={() => clearError()}
+              >
+                Try Again
+              </button>
+            </div>
+          </section>
+        )}
+
+        {/* Graveyard */}
+        <section className="graveyard-section" aria-label="Resurrection graveyard">
+          <Graveyard
+            entries={entries}
+            onResummon={handleReSummon}
+            onRemove={handleRemoveGraveyard}
+          />
         </section>
       </main>
 

@@ -1,0 +1,195 @@
+/**
+ * Unit tests for useWayback hook.
+ *
+ * Follows the repo's own mocking pattern (see src/lib/wayback.test.ts):
+ * stub global fetch and route CDX JSON vs snapshot HTML by URL.
+ * No module mocking — the real WaybackClient and extractArticle run.
+ */
+
+import { describe, expect, test, vi, beforeEach } from "vitest";
+import { renderHook, act, waitFor } from "@testing-library/react";
+import { useWayback } from "./useWayback";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const cdxExampleData = JSON.parse(
+  fs.readFileSync(path.join(__dirname, "../lib/__fixtures__/cdx-example.json"), "utf-8"),
+);
+const snapshotExampleHtml = fs.readFileSync(
+  path.join(__dirname, "../lib/__fixtures__/snapshot-example.html"),
+  "utf-8",
+);
+
+const PROXY_URL = "https://proxy.test";
+const CDX_HEADER = ["timestamp", "original", "statuscode", "digest", "length"];
+
+// Stub global fetch
+vi.stubGlobal("fetch", vi.fn());
+
+function mockResponse(bodyText: string, ok = true, status = 200) {
+  return {
+    ok,
+    status,
+    statusText: ok ? "OK" : "Error",
+    json: async () => JSON.parse(bodyText),
+    text: async () => bodyText,
+    clone: function () {
+      return this;
+    },
+    body: {
+      getReader: () => {
+        const encoder = new TextEncoder();
+        const data = encoder.encode(bodyText);
+        let offset = 0;
+        return {
+          read: () => {
+            if (offset >= data.length) {
+              return Promise.resolve({ done: true, value: undefined });
+            }
+            const chunk = data.slice(offset, offset + 1024);
+            offset += chunk.length;
+            return Promise.resolve({ done: false, value: chunk });
+          },
+        };
+      },
+    },
+    bodyUsed: false,
+    arrayBuffer: async () => new TextEncoder().encode(bodyText).buffer,
+    blob: async () => new Blob([bodyText]),
+    formData: async () => new FormData(),
+    redirected: false,
+    type: "basic",
+    url: "",
+    headers: new Headers(),
+  } as Response;
+}
+
+function mockFetchRoute(cdxBody: unknown, snapshotBody: string) {
+  vi.mocked(fetch).mockImplementation(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("/cdx/search/cdx")) {
+      return mockResponse(JSON.stringify(cdxBody));
+    }
+    return mockResponse(snapshotBody);
+  });
+}
+
+describe("useWayback", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockFetchRoute(cdxExampleData, snapshotExampleHtml);
+  });
+
+  test("starts idle with empty snapshots", () => {
+    const { result } = renderHook(() => useWayback(PROXY_URL));
+    expect(result.current.state.status).toBe("idle");
+    expect(result.current.snapshots).toEqual([]);
+    expect(result.current.selectedSnapshot).toBeNull();
+    expect(result.current.error).toBeNull();
+    expect(result.current.fallbackMode).toBe(false);
+    expect(result.current.progress).toBeUndefined();
+  });
+
+  test("fallback mode is on when proxy URL is null", () => {
+    const { result } = renderHook(() => useWayback(null));
+    expect(result.current.fallbackMode).toBe(true);
+  });
+
+  test("summon with an invalid URL sets error state", async () => {
+    const { result } = renderHook(() => useWayback(PROXY_URL));
+    await act(async () => {
+      await result.current.summon("not a url");
+    });
+    expect(result.current.state.status).toBe("error");
+    expect(result.current.error?.kind).toBe("invalid-url");
+  });
+
+  test("summon loads snapshots and the newest article", async () => {
+    const onResurrected = vi.fn();
+    const { result } = renderHook(() => useWayback(PROXY_URL, { onResurrected }));
+    await act(async () => {
+      await result.current.summon("http://example.com/");
+    });
+    await waitFor(() => expect(result.current.state.status).toBe("reading"));
+    expect(result.current.snapshots.length).toBeGreaterThan(1);
+    // Newest first
+    expect(result.current.snapshots[0].timestamp >= result.current.snapshots[1].timestamp).toBe(true);
+    expect(result.current.selectedSnapshot?.timestamp).toBe(result.current.snapshots[0].timestamp);
+    if (result.current.state.status === "reading") {
+      expect(typeof result.current.state.article.title).toBe("string");
+      expect(result.current.state.article.title.length).toBeGreaterThan(0);
+      expect(result.current.state.article.blocks.length).toBeGreaterThan(0);
+    }
+    expect(onResurrected).toHaveBeenCalledTimes(1);
+  });
+
+  test("summon trims surrounding whitespace", async () => {
+    const { result } = renderHook(() => useWayback(PROXY_URL));
+    await act(async () => {
+      await result.current.summon("  http://example.com/  ");
+    });
+    await waitFor(() => expect(result.current.state.status).toBe("reading"));
+  });
+
+  test("summon with no snapshots sets no-snapshots error", async () => {
+    mockFetchRoute([CDX_HEADER], snapshotExampleHtml);
+    const { result } = renderHook(() => useWayback(PROXY_URL));
+    await act(async () => {
+      await result.current.summon("http://example.com/");
+    });
+    await waitFor(() => expect(result.current.state.status).toBe("error"));
+    expect(result.current.error?.kind).toBe("no-snapshots");
+  });
+
+  test("summon with a proxy error sets proxy-down", async () => {
+    vi.mocked(fetch).mockResolvedValue(mockResponse("Bad gateway", false, 502));
+    const { result } = renderHook(() => useWayback(PROXY_URL));
+    await act(async () => {
+      await result.current.summon("http://example.com/");
+    });
+    await waitFor(() => expect(result.current.state.status).toBe("error"));
+    expect(result.current.error?.kind).toBe("proxy-down");
+  });
+
+  test("summon without a proxy fails with proxy-down", async () => {
+    const { result } = renderHook(() => useWayback(null));
+    await act(async () => {
+      await result.current.summon("http://example.com/");
+    });
+    await waitFor(() => expect(result.current.state.status).toBe("error"));
+    expect(result.current.error?.kind).toBe("proxy-down");
+  });
+
+  test("selectSnapshot loads the chosen snapshot", async () => {
+    const { result } = renderHook(() => useWayback(PROXY_URL));
+    await act(async () => {
+      await result.current.summon("http://example.com/");
+    });
+    await waitFor(() => expect(result.current.state.status).toBe("reading"));
+    const second = result.current.snapshots[1];
+    await act(async () => {
+      await result.current.selectSnapshot(second);
+    });
+    await waitFor(() =>
+      expect(result.current.selectedSnapshot?.timestamp).toBe(second.timestamp),
+    );
+    expect(result.current.state.status).toBe("reading");
+  });
+
+  test("clearError returns to idle after an error", async () => {
+    const { result } = renderHook(() => useWayback(PROXY_URL));
+    await act(async () => {
+      await result.current.summon("not a url");
+    });
+    expect(result.current.state.status).toBe("error");
+    act(() => {
+      result.current.clearError();
+    });
+    expect(result.current.state.status).toBe("idle");
+    expect(result.current.error).toBeNull();
+  });
+});

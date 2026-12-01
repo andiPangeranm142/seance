@@ -130,7 +130,7 @@ non-functional section.
 
 ## Wave 4 — Wiring and polish (depends on Wave 3)
 
-- [ ] **T13. App wiring: hooks + state machine**
+- [x] **T13. App wiring: hooks + state machine**
   - Implement `useWayback` (summon lifecycle, snapshot list, current
     article, fallback detection) and `useGraveyard`, then wire `App.tsx`:
     idle → summoning (staged progress) → reading / error / empty states.

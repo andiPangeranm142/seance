@@ -259,13 +259,20 @@ export function useWayback(
 
         // Success - enter reading state with new article
         setState({ status: "reading", article, snapshots: currentSnapshots });
+
+        // Notify the app, exactly like summon does: App renders the reader
+        // from the article it receives here, so without this call a timeline
+        // pick leaves the page blank even though the snapshot loaded fine.
+        if (options.onResurrected) {
+          options.onResurrected(article);
+        }
       } catch (error) {
         const err = error instanceof WaybackError ? error : new WaybackError("network", String(error));
         setState({ status: "error", error: err });
         setSelectedSnapshot(null);
       }
     },
-    [client],
+    [client, options],
   );
 
   // Extract state values for convenience

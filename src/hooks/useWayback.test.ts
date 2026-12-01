@@ -147,6 +147,29 @@ describe("useWayback", () => {
     expect(onResurrected).toHaveBeenCalledTimes(1);
   });
 
+  test("selectSnapshot notifies onResurrected and shows the new article", async () => {
+    // Regression: picking a timeline entry left the page blank because
+    // selectSnapshot never called onResurrected, so App (which renders the
+    // reader from the article it receives there) kept showing nothing.
+    const onResurrected = vi.fn();
+    const { result } = renderHook(() => useWayback(PROXY_URL, { onResurrected }));
+    await act(async () => {
+      await result.current.summon("http://example.com/");
+    });
+    await waitFor(() => expect(result.current.state.status).toBe("reading"));
+    expect(onResurrected).toHaveBeenCalledTimes(1);
+    const older = result.current.snapshots[1];
+    await act(async () => {
+      await result.current.selectSnapshot(older);
+    });
+    await waitFor(() => expect(result.current.state.status).toBe("reading"));
+    expect(result.current.selectedSnapshot?.timestamp).toBe(older.timestamp);
+    expect(onResurrected).toHaveBeenCalledTimes(2);
+    if (result.current.state.status === "reading") {
+      expect(result.current.state.article.snapshot.timestamp).toBe(older.timestamp);
+    }
+  });
+
   test("summon walks back to an older snapshot when the newest is a redirect stub", async () => {
     // geocities.com: every capture from 2009 onward is a 197-byte Yahoo
     // redirect stub (CDX length 534), while the 2007 capture is a real

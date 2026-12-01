@@ -38,12 +38,14 @@ export function loadGraveyard(): GraveyardEntry[] {
 
 /**
  * Add an entry to the graveyard, keeping only the 50 most recent.
- * The new entry is added at the front (newest first).
+ * The new entry is added at the front (newest first). An entry for the same
+ * URL replaces the old one, so re-summoning or picking another snapshot of
+ * the same page updates the entry instead of stacking duplicates.
  */
 export function addToGraveyard(entry: GraveyardEntry): void {
   try {
     const entries = loadGraveyard();
-    const updated = [entry, ...entries].slice(0, MAX_GRAVEYARD_ENTRIES);
+    const updated = [entry, ...entries.filter((e) => e.url !== entry.url)].slice(0, MAX_GRAVEYARD_ENTRIES);
     localStorage.setItem(GRAVEYARD_KEY, JSON.stringify(updated));
   } catch {
     // Silently fail if localStorage is unavailable

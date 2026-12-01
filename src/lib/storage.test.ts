@@ -85,6 +85,28 @@ describe("Graveyard operations", () => {
     expect(loadGraveyard()).toEqual([entry2, entry1]);
   });
 
+  test("addToGraveyard replaces an entry for the same URL instead of duplicating", () => {
+    const first: GraveyardEntry = {
+      url: "https://example.com/dead",
+      timestamp: "20261101002944",
+      title: "Dead Page",
+      resurrectedAt: "2026-11-22T22:00:00.000Z",
+    };
+    const second: GraveyardEntry = {
+      url: "https://example.com/dead",
+      timestamp: "20261001010529",
+      title: "Dead Page",
+      resurrectedAt: "2026-11-22T22:05:00.000Z",
+    };
+
+    addToGraveyard(first);
+    addToGraveyard(second);
+
+    const entries = loadGraveyard();
+    expect(entries.length).toBe(1);
+    expect(entries[0]).toEqual(second);
+  });
+
   test("addToGraveyard caps at 50 entries (drops oldest)", () => {
     // Add 51 entries (0-50)
     for (let i = 0; i < 51; i++) {

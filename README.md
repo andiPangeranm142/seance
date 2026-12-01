@@ -19,8 +19,9 @@ flowchart LR
     U[Paste dead URL] --> N[Normalize URL]
     N --> P{Proxy available?}
     P -->|Yes| C[CDX API: full snapshot timeline]
-    P -->|No| A[Fallback notice + proxy-down error]
+    P -->|No| A[Availability API: closest snapshot]
     C --> S[Fetch raw snapshot HTML]
+    A --> F[Embedded frame]
     S --> R[Readability extraction]
     R --> V[Reader view + timeline + export]
 ```
@@ -61,13 +62,13 @@ snapshots or read snapshot HTML without a proxy. The Worker (`worker/proxy.ts`,
 adds `Access-Control-Allow-Origin: *`, and caps responses at 5 MB. It needs no
 key and no account on the reader's side.
 
-**Fallback:** without a proxy, Séance shows a fallback notice and the summon
-fails with a `proxy-down` error that explains how to set the proxy URL — the
-reader view needs the proxy, because the browser cannot fetch CDX data or
-snapshot HTML directly. The Availability API (which is CORS-open) is used by
-the bundled MCP server's `wayback_closest` tool, and an Availability-based
-fallback inside the app is the contingency if the proxy cannot be deployed
-in time.
+**Fallback:** without a proxy (or when the proxy is unreachable), Séance
+falls back to the Availability API directly from the browser and shows the
+closest snapshot in an embedded frame, with a banner explaining that the
+reader view and timeline need the proxy. The browser cannot fetch CDX data
+or snapshot HTML directly, so the full experience (timeline, reader view,
+export) needs the proxy. The Availability API (which is CORS-open) is also
+used by the bundled MCP server's `wayback_closest` tool.
 
 ## Quick start
 

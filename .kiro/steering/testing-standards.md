@@ -19,7 +19,7 @@ Vitest + jsdom, with fast-check for property-based tests (PBT). Run with
 - Mock `fetch` with `vi.stubGlobal("fetch", ...)`; never hit the live
   Wayback Machine in tests. Fixtures for CDX JSON and snapshot HTML live in
   `src/lib/__fixtures__/` (small, hand-written, committed).
-- Components: test with user-visible queries (role, label, text) — no
+- Components: test with user-visible queries (role, label, text), no
   implementation-detail assertions. `SummonForm` and `ReaderView` get
   component tests; pure display components get snapshot-free assertions on
   rendered text.
@@ -54,9 +54,9 @@ Keep arbitraries in the test file, close to the property they serve.
 ## Notes
 
 - Kiro's built-in Correctness (PBT) feature is IDE-only, so PBT here is
-  implemented directly with fast-check — the properties above are the spec,
+  implemented directly with fast-check, the properties above are the spec,
   not a generated artifact.
 - Aim for full branch coverage of `src/lib/`; components are covered by
   behavior tests, not by a coverage target.
 - The Worker (`worker/proxy.ts`) is tested by hand against the deployed
-  URL (spec task T13), not by unit tests — wrangler's runtime is not jsdom.
+  URL (spec task T13), not by unit tests, wrangler's runtime is not jsdom.

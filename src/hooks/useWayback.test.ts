@@ -3,7 +3,7 @@
  *
  * Follows the repo's own mocking pattern (see src/lib/wayback.test.ts):
  * stub global fetch and route CDX JSON vs snapshot HTML by URL.
- * No module mocking — the real WaybackClient and extractArticle run.
+ * No module mocking, the real WaybackClient and extractArticle run.
  */
 
 import { describe, expect, test, vi, beforeEach } from "vitest";

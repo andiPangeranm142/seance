@@ -62,7 +62,7 @@ describe("Graveyard", () => {
     test("shows URLs for entries", () => {
       render(<Graveyard entries={mockEntries} onResummon={() => {}} onRemove={() => {}} />);
       
-      // URLs are in the meta text (formatted date — url)
+      // URLs are in the meta text (formatted date, url)
       expect(screen.getByText(/http:\/\/example.com\/dead1/)).toBeInTheDocument();
       expect(screen.getByText(/http:\/\/example.com\/dead2/)).toBeInTheDocument();
       expect(screen.getByText(/http:\/\/example.com\/dead3/)).toBeInTheDocument();

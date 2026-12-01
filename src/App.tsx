@@ -142,7 +142,7 @@ export default function App(): React.ReactNode {
         {fallbackMode && !isSummoning && !isError && !isFallback && (
           <div className="status-banner status-banner-fallback" role="status" aria-live="polite">
             <p className="status-banner-message status-banner-message-fallback">
-              Using fallback mode — proxy unavailable. Limited functionality.
+              Using fallback mode, proxy unavailable. Limited functionality.
             </p>
           </div>
         )}

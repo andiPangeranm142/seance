@@ -64,7 +64,7 @@ export default function SummonForm({ busy, progressText, onSummon }: SummonFormP
       return;
     }
 
-    // Call the handler with raw input (no normalization here—App will normalize)
+    // Call the handler with raw input (no normalization here, App will normalize)
     onSummon(url.trim());
   };
 

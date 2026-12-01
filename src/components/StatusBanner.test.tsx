@@ -85,11 +85,11 @@ describe("StatusBanner", () => {
       render(
         <StatusBanner
           status="fallback"
-          message="Using fallback mode — proxy unavailable"
+          message="Using fallback mode, proxy unavailable"
         />,
       );
       
-      expect(screen.getByText("Using fallback mode — proxy unavailable")).toBeInTheDocument();
+      expect(screen.getByText("Using fallback mode, proxy unavailable")).toBeInTheDocument();
     });
 
     test("applies status-banner-fallback class", () => {

@@ -1,14 +1,14 @@
-# Séance — Raise Dead Links
+# Séance: Raise Dead Links
 
 > Paste a dead link. Watch it come back to life.
 
-Séance resurrects dead web pages (link rot). Give it a URL that returns 404 —
-or whose domain is long gone — and it finds the page's archived snapshots in the
+Séance resurrects dead web pages (link rot). Give it a URL that returns 404,
+or whose domain is long gone, and it finds the page's archived snapshots in the
 [Wayback Machine](https://web.archive.org/), reconstructs a clean, readable
 version of the page, and lets you read it, browse its snapshot timeline, and
 export it as Markdown or HTML.
 
-Built for **Kiroween 2026** (category: **Resurrection**) — a Halloween-themed
+Built for **Kiroween 2026** (category: **Resurrection**), a Halloween-themed
 hackathon by [Kiro](https://kiro.dev) on Devpost. The project is built
 spec-first with Kiro: see [`.kiro/`](#built-with-kiro).
 
@@ -26,14 +26,14 @@ flowchart LR
     R --> V[Reader view + timeline + export]
 ```
 
-1. **Summon** — paste any URL. Séance normalizes it (scheme, trailing slash,
+1. **Summon**: paste any URL. Séance normalizes it (scheme, trailing slash,
    `www`, tracking parameters) and asks the Wayback Machine for snapshots.
-2. **Timeline** — pick any snapshot from the page's history, grouped by year
+2. **Timeline**: pick any snapshot from the page's history, grouped by year
    and month.
-3. **Read** — the archived HTML is reconstructed into a clean reader view
+3. **Read**: the archived HTML is reconstructed into a clean reader view
    (title, content, images rewritten to their archived copies).
-4. **Export** — download the resurrected page as Markdown or standalone HTML.
-5. **Graveyard** — every resurrection is kept in a local history so you can
+4. **Export**: download the resurrected page as Markdown or standalone HTML.
+5. **Graveyard**: every resurrection is kept in a local history so you can
    revisit past séances. No account, no server-side storage.
 
 No API key is needed for the core flow. An optional AI summary is available:
@@ -94,7 +94,7 @@ npm run worker:deploy   # deploy to Cloudflare (free tier, no card)
 ```
 
 Set the deployed proxy URL for the app with `VITE_WAYBACK_PROXY_URL`
-(see `.env.example` — copy it to `.env.local`). Without it, the app runs in
+(see `.env.example`, copy it to `.env.local`). Without it, the app runs in
 fallback mode.
 
 ## Built with Kiro
@@ -127,4 +127,4 @@ https://seance-proxy.andipangeranm142.workers.dev, and its URL goes into
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).

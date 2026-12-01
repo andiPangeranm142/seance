@@ -28,23 +28,23 @@ npm run worker:dev     # local proxy on :8787
 npm run worker:deploy  # deploy the proxy
 ```
 
-## Wayback Machine — verified facts (22 Nov 2026, via curl)
+## Wayback Machine: verified facts (22 Nov 2026, via curl)
 
-- **CDX search API** `https://web.archive.org/cdx/search/cdx` — works from
+- **CDX search API** `https://web.archive.org/cdx/search/cdx`, works from
   servers, but sends **no** `Access-Control-Allow-Origin` and answers
   `OPTIONS` with 405. A browser app **cannot** call it directly.
 - **Raw snapshot fetch** `https://web.archive.org/web/<timestamp>id_/<url>`
-  (the `id_` suffix returns the original HTML without the Wayback toolbar) —
+  (the `id_` suffix returns the original HTML without the Wayback toolbar),
   also **no** CORS headers. Browser fetch is blocked.
-- **Timemap** `https://web.archive.org/web/timemap/link/<url>` — also no CORS.
-- **Availability API** `https://archive.org/wayback/available?url=<url>` —
+- **Timemap** `https://web.archive.org/web/timemap/link/<url>`, also no CORS.
+- **Availability API** `https://archive.org/wayback/available?url=<url>`,
   **does** send `Access-Control-Allow-Origin: *`. The browser can call it
   directly; it returns only the single closest snapshot.
 - CDX supports `collapse=timestamp:6` (one snapshot per month) for timelines,
   `filter=statuscode:200`, `fl=timestamp,original,statuscode,digest`, and
   `output=json` (first row is the header).
 - Common Crawl's index API sends CORS `*` but timed out twice (504) during
-  verification — it is **not** a dependency of this app.
+  verification, it is **not** a dependency of this app.
 
 ## Architecture rules (consequences of the above)
 
@@ -60,7 +60,7 @@ npm run worker:deploy  # deploy the proxy
    key from localStorage and is never on the critical path.
 4. Never execute scripts from archived pages. Reconstruction parses HTML with
    DOMParser and renders sanitized content only (Readability output through a
-   text/allow-list renderer — no `dangerouslySetInnerHTML` of raw archive
+   text/allow-list renderer, no `dangerouslySetInnerHTML` of raw archive
    HTML; see design.md).
 5. Snapshot timestamps are 14-digit UTC strings (`YYYYMMDDHHMMSS`). Parse and
    format them only through `src/lib/time.ts` (property-tested).
@@ -73,5 +73,5 @@ npm run worker:deploy  # deploy the proxy
 - Kiro CLI v3 (3.5.0+) with the free Builder ID license.
 - The `fetch` MCP server in `.kiro/settings/mcp.json` runs via `uvx`
   (`mcp-server-fetch`); install `uv` in the environment first, or the server
-  will fail to start (harmless — the built-in web tools still work).
+  will fail to start (harmless, the built-in web tools still work).
 - The `wayback` MCP server is built in spec task T12 and enabled afterwards.

@@ -29,7 +29,7 @@ Checked with curl on 22 Nov 2026: the CDX API, raw snapshot responses, and
 the timemap endpoint send **no** `Access-Control-Allow-Origin` header, and
 CDX answers `OPTIONS` with 405. A browser app cannot call them. The
 Availability API **does** send `Access-Control-Allow-Origin: *`, so the
-browser can ask it directly — but it returns only the single closest
+browser can ask it directly, but it returns only the single closest
 snapshot. Hence: proxy for the full experience, Availability API + embedded
 frame as the fallback. See `README.md` for the evidence table.
 
@@ -69,7 +69,7 @@ class WaybackError extends Error {
   kind: WaybackErrorKind;
 }
 
-// extract.ts — sanitized content model; never raw HTML strings.
+// extract.ts: sanitized content model; never raw HTML strings.
 type ContentBlock =
   | { type: "heading"; level: 1 | 2 | 3; text: string }
   | { type: "paragraph"; text: string }
@@ -132,28 +132,28 @@ sequenceDiagram
 
 ## Module design (`src/lib/`)
 
-- **`url.ts`** — `normalizeUrl(input: string): string` (throws
+- **`url.ts`**: `normalizeUrl(input: string): string` (throws
   `WaybackError("invalid-url")`), `isHttpUrl`, tracking-parameter stripping.
   Pure, property-tested.
-- **`time.ts`** — `parseTimestamp(t: string): Date` (strict 14-digit
+- **`time.ts`**: `parseTimestamp(t: string): Date` (strict 14-digit
   validation), `formatTimestamp(d: Date): string`,
   `formatDisplay(t: string): string` ("22 Nov 2026, 03:09 UTC").
   Pure, property-tested.
-- **`wayback.ts`** — `WaybackClient` class constructed with
+- **`wayback.ts`**: `WaybackClient` class constructed with
   `{ proxyUrl: string | null }`. Methods: `listSnapshots(url)` (CDX via
   proxy, with monthly collapse over 200 rows), `closestSnapshot(url)`
   (Availability API, direct), `fetchSnapshot(snapshot)` (raw HTML via
   proxy, 5 MB guard). `parseCdxRows(json)` is a pure, property-tested
   function. All fetches use `AbortSignal.timeout(20_000)`.
-- **`extract.ts`** — `extractArticle(html: string, snapshot: Snapshot):
+- **`extract.ts`**: `extractArticle(html: string, snapshot: Snapshot):
   Article`. Parses with DOMParser, runs Readability, rewrites relative and
   root-relative image/link URLs to `https://web.archive.org/web/<ts>im_/…`
   (images) or the archived page URL, then converts the result into the
   `ContentBlock[]` model, dropping scripts, styles, forms, and iframes.
-- **`export.ts`** — `toMarkdown(article): string`,
+- **`export.ts`**: `toMarkdown(article): string`,
   `toStandaloneHtml(article): string`, `download(filename, content, mime)`.
-- **`storage.ts`** — `loadGraveyard()`, `addToGraveyard(entry)`,
-  `removeFromGraveyard(url)`, `loadApiKey()` / `saveApiKey()` — all
+- **`storage.ts`**: `loadGraveyard()`, `addToGraveyard(entry)`,
+  `removeFromGraveyard(url)`, `loadApiKey()` / `saveApiKey()`, all
   try/catch-guarded for unavailable localStorage.
 
 ## Error handling
@@ -169,17 +169,17 @@ sequenceDiagram
 
 ## Testing strategy
 
-- **Unit** — every `src/lib/` module; fixtures for CDX JSON and snapshot
+- **Unit**: every `src/lib/` module; fixtures for CDX JSON and snapshot
   HTML in `src/lib/__fixtures__/`. Component tests for `SummonForm` and
   `ReaderView` with user-visible queries.
-- **Property-based (fast-check)** — URL normalization (idempotence,
+- **Property-based (fast-check)**: URL normalization (idempotence,
   round-trip, tracking-param removal), timestamp parse/format round-trip and
   ordering, CDX row parsing (header-row skip, column tolerance). 200 runs per
   property. See `.kiro/steering/testing-standards.md`.
 - **Note:** Kiro's built-in Correctness (PBT) feature is IDE-only per the
   official docs capability table, so PBT is implemented with the fast-check
   library rather than the built-in feature.
-- **Manual verification** — after `npm run build`, run the production build
+- **Manual verification**: after `npm run build`, run the production build
   against the deployed proxy with three known-dead URLs (see tasks.md T15):
   `vine.co`, `geocities.com`, and one dead blog URL. Confirm summon →
   timeline → read → export end-to-end.
@@ -199,7 +199,7 @@ sequenceDiagram
 - Archived pages are never executed: no scripts, no iframes with scripts,
   no `dangerouslySetInnerHTML` of archive content. The reader renders only
   the sanitized `ContentBlock[]` model.
-- The proxy allow-lists two hosts, GET only, and caps responses at 5 MB —
+- The proxy allow-lists two hosts, GET only, and caps responses at 5 MB,
   it cannot be used as an open proxy.
 - No analytics, no cookies, no accounts. localStorage holds only the
   Graveyard and the optional user-provided OpenRouter key.

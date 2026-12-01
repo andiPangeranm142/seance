@@ -1,7 +1,7 @@
 # Tasks: Séance
 
 Implementation plan for the Séance feature spec. Execute with Kiro CLI v3,
-one task at a time (or one wave at a time — tasks inside a wave are
+one task at a time (or one wave at a time, tasks inside a wave are
 independent and may run concurrently). Mark each task `[x]` only when its
 acceptance criteria pass: `npm test`, `npm run typecheck`, and
 `npm run lint` must stay green after every task.
@@ -9,7 +9,7 @@ acceptance criteria pass: `npm test`, `npm run typecheck`, and
 Requirement references (R) point to `requirements.md`; NFR to its
 non-functional section.
 
-## Wave 1 — Foundations (no dependencies)
+## Wave 1: Foundations (no dependencies)
 
 - [x] **T1. Verify scaffold and install dependencies**
   - Run `npm install`, then `npm run build`, `npm test`, `npm run
@@ -41,7 +41,7 @@ non-functional section.
   - Acceptance: add/list/remove round-trip works; all functions return safe
     defaults when localStorage throws. (R5.1–R5.4, R7.1)
 
-## Wave 2 — Data layer (depends on Wave 1)
+## Wave 2: Data layer (depends on Wave 1)
 
 - [x] **T5. Wayback client (`src/lib/wayback.ts`) + tests**
   - Implement `WaybackClient` (`listSnapshots` via CDX through the proxy
@@ -75,7 +75,7 @@ non-functional section.
     content; exported HTML renders without network (except images).
     (R4.1–R4.2)
 
-## Wave 3 — UI components (depends on Wave 2)
+## Wave 3: UI components (depends on Wave 2)
 
 - [x] **T8. SummonForm component + tests**
   - URL input with label, submit button, inline validation errors, disabled
@@ -128,7 +128,7 @@ non-functional section.
     MCP `tools/list` request; both tools return real Wayback data for
     `example.com`; `kiro-cli mcp list` shows the server as configured.
 
-## Wave 4 — Wiring and polish (depends on Wave 3)
+## Wave 4: Wiring and polish (depends on Wave 3)
 
 - [x] **T13. App wiring: hooks + state machine**
   - Implement `useWayback` (summon lifecycle, snapshot list, current

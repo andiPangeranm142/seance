@@ -287,7 +287,7 @@ export class WaybackClient {
         return null;
       }
 
-      // Parse status code — the live API uses `status`, older captures use `statuscode`
+      // Parse status code, the live API uses `status`, older captures use `statuscode`
       const rawStatus = closest.status ?? closest.statuscode;
       const statusCode =
         typeof rawStatus === "string" ? parseInt(rawStatus, 10) : rawStatus;

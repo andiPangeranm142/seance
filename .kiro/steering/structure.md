@@ -26,7 +26,7 @@ seance/
 │   │   ├── ReaderView.tsx         # Reconstructed article view
 │   │   ├── Graveyard.tsx          # Local history list
 │   │   └── StatusBanner.tsx       # Loading / error / fallback states
-│   ├── lib/                       # Pure logic — no React imports
+│   ├── lib/                       # Pure logic, no React imports
 │   │   ├── url.ts                 # URL normalization + validation
 │   │   ├── time.ts                # Wayback timestamp parse/format
 │   │   ├── wayback.ts             # WaybackClient (proxy + fallback)
@@ -54,7 +54,7 @@ seance/
   third-party, local lib, local components. No circular imports between
   `lib/` modules.
 - **`lib/` is pure.** No React, no DOM access except where the module's job
-  requires it (`extract.ts` uses DOMParser — inject the parser or guard for
+  requires it (`extract.ts` uses DOMParser, inject the parser or guard for
   jsdom in tests). Every `lib/` module has unit tests; `url.ts`, `time.ts`,
   and the CDX parser in `wayback.ts` additionally have property-based tests.
 - **Components are presentational + thin.** Data fetching and state live in
@@ -66,9 +66,9 @@ seance/
 - **Errors:** lib functions throw typed errors (`WaybackError` with a
   `kind` field: `"invalid-url" | "no-snapshots" | "proxy-down" |
   "snapshot-too-large" | "extraction-failed" | "network"`). Components map
-  `kind` to user-facing copy — never show raw error objects.
+  `kind` to user-facing copy, never show raw error objects.
 - **No `dangerouslySetInnerHTML`** with archive content. Reader output is
   rendered from a sanitized node model (see design.md).
 - **Environment:** only `VITE_WAYBACK_PROXY_URL` is read from the
   environment (via `import.meta.env`). No other env vars. No secrets in the
-  repo — the optional OpenRouter key lives in the user's localStorage only.
+  repo, the optional OpenRouter key lives in the user's localStorage only.

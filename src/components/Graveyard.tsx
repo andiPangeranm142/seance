@@ -61,7 +61,7 @@ export default function Graveyard({
               <div className="graveyard-entry-content">
                 <span className="graveyard-entry-title">{entry.title}</span>
                 <span className="graveyard-entry-meta">
-                  {displayDate} — {entry.url}
+                  {displayDate}, {entry.url}
                 </span>
               </div>
               <div className="graveyard-entry-actions">

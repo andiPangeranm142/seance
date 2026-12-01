@@ -94,34 +94,6 @@ a {
   font-style: italic;
 }
 
-.placeholder-card {
-  max-width: 38rem;
-  margin: 0 auto;
-  padding: 1.75rem 2rem;
-  background: var(--bg-raised);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  text-align: center;
-}
-
-.placeholder-card h2 {
-  margin: 0 0 0.5rem;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 1.4rem;
-}
-
-.placeholder-card p {
-  margin: 0;
-  color: var(--muted);
-}
-
-.placeholder-card code {
-  font-family: var(--font-mono);
-  font-size: 0.85em;
-  color: var(--candle);
-}
-
 .app-footer {
   margin-top: 3rem;
   text-align: center;
@@ -132,10 +104,6 @@ a {
 @media (max-width: 640px) {
   .app-shell {
     padding: 1.5rem 1rem 2.5rem;
-  }
-
-  .placeholder-card {
-    padding: 1.25rem 1.25rem;
   }
 }
 
@@ -456,4 +424,16 @@ a {
   color: var(--muted);
   font-family: var(--font-body);
   font-size: 1rem;
+}
+
+/* Respect reduced-motion preferences: the app's only motion is short
+   color transitions on buttons, plus the summoning progress text. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }

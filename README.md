@@ -19,9 +19,8 @@ flowchart LR
     U[Paste dead URL] --> N[Normalize URL]
     N --> P{Proxy available?}
     P -->|Yes| C[CDX API: full snapshot timeline]
-    P -->|No| A[Availability API: closest snapshot]
+    P -->|No| A[Fallback notice + proxy-down error]
     C --> S[Fetch raw snapshot HTML]
-    A --> S
     S --> R[Readability extraction]
     R --> V[Reader view + timeline + export]
 ```
@@ -37,14 +36,14 @@ flowchart LR
    revisit past séances. No account, no server-side storage.
 
 No API key is needed for the core flow. An optional AI summary (user-provided
-OpenRouter key, stored only in the browser) can summarize a resurrected page —
-it is never required.
+OpenRouter key, stored only in the browser) is planned — it will summarize a
+resurrected page when present and is never required.
 
 ## Architecture
 
-Séance is a client-side single-page app (Vite + React + TypeScript) hosted on
-GitHub Pages, plus one tiny Cloudflare Worker that acts as a CORS proxy for the
-Wayback Machine.
+Séance is a client-side single-page app (Vite + React + TypeScript) that
+deploys as a static site on GitHub Pages, plus one tiny Cloudflare Worker
+that acts as a CORS proxy for the Wayback Machine.
 
 **Why a proxy?** Verified 22 Nov 2026 from this machine:
 
@@ -61,9 +60,13 @@ snapshots or read snapshot HTML without a proxy. The Worker (`worker/proxy.ts`,
 adds `Access-Control-Allow-Origin: *`, and caps responses at 5 MB. It needs no
 key and no account on the reader's side.
 
-**Fallback:** if the proxy is unreachable, Séance degrades gracefully — it uses
-the Availability API directly and shows the closest snapshot in an embedded
-frame, with a clear note that the reader view needs the proxy.
+**Fallback:** without a proxy, Séance shows a fallback notice and the summon
+fails with a `proxy-down` error that explains how to set the proxy URL — the
+reader view needs the proxy, because the browser cannot fetch CDX data or
+snapshot HTML directly. The Availability API (which is CORS-open) is used by
+the bundled MCP server's `wayback_closest` tool, and an Availability-based
+fallback inside the app is the contingency if the proxy cannot be deployed
+in time.
 
 ## Quick start
 
@@ -103,7 +106,7 @@ lives in [`.kiro/`](.kiro/):
 | `.kiro/steering/` | Persistent context: `product.md`, `tech.md`, `structure.md`, `testing-standards.md` |
 | `.kiro/hooks/` | Automation: typecheck + lint on save, test suite after each spec task |
 | `.kiro/settings/mcp.json` | MCP servers: `fetch` (web fetch) and `wayback` (custom Wayback tools) |
-| `.kiro/agents/reviewer.md` | Read-only reviewer agent (haiku model, test/typecheck shell only) |
+| `.kiro/agents/reviewer.json` | Read-only reviewer agent (haiku model, test/typecheck shell only) |
 
 Property-based tests (Vitest + fast-check) cover URL normalization, snapshot
 timestamp parsing/formatting, and CDX row parsing. Note: Kiro's built-in
@@ -112,9 +115,10 @@ fast-check library instead.
 
 ## Deployment
 
-Pushing to `main` builds the app and deploys it to GitHub Pages via
-[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). The Worker is
-deployed separately with `npm run worker:deploy`.
+The production build (`dist/`) is published to the `gh-pages` branch and
+served by GitHub Pages; the live demo URL is added here once deployed. The
+Worker is deployed separately with `npm run worker:deploy`, and its URL goes
+into `VITE_WAYBACK_PROXY_URL` at build time.
 
 ## License
 

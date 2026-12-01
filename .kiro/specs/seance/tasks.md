@@ -104,7 +104,7 @@ non-functional section.
     used anywhere; export buttons are disabled without an article.
     (R3.1–R3.5, R4.3)
 
-- [ ] **T11. Graveyard + StatusBanner components**
+- [x] **T11. Graveyard + StatusBanner components**
   - Graveyard: newest-first list, one-click re-summon, remove button,
     empty state. StatusBanner: loading stages, errors, fallback notice
     (aria-live polite).

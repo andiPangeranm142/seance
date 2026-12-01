@@ -86,7 +86,7 @@ non-functional section.
     submit calls `onSummon` with the raw input; button disables while
     `busy`. (R1.1, R1.2, R8.2, R8.3)
 
-- [ ] **T9. Timeline component**
+- [x] **T9. Timeline component**
   - Year/month-grouped snapshot list with counts, current-selection marking,
     per-entry error display, keyboard-navigable.
   - Files: `src/components/Timeline.tsx`.

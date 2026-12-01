@@ -111,7 +111,7 @@ describe("callOpenRouter", () => {
     test("calls OpenRouter API with correct headers and payload", async () => {
       setupMockStorage("test-api-key-123");
       setupMockFetch({
-        model: "google/gemini-2.0-flash-exp:free",
+        model: "google/gemma-4-31b-it:free",
         choices: [
           {
             message: {
@@ -141,7 +141,7 @@ describe("callOpenRouter", () => {
       const body = firstRequestBody();
       expect(body).toEqual(
         expect.objectContaining({
-          model: "google/gemini-2.0-flash-exp:free",
+          model: "google/gemma-4-31b-it:free",
           messages: expect.arrayContaining([
             expect.objectContaining({
               role: "system",
@@ -161,7 +161,7 @@ describe("callOpenRouter", () => {
     test("returns summary and model on successful response", async () => {
       setupMockStorage("test-api-key-123");
       setupMockFetch({
-        model: "google/gemini-2.0-flash-exp:free",
+        model: "google/gemma-4-31b-it:free",
         choices: [
           {
             message: {
@@ -175,14 +175,14 @@ describe("callOpenRouter", () => {
 
       expect(result).toEqual({
         summary: "This is a concise summary of the article.",
-        model: "google/gemini-2.0-flash-exp:free",
+        model: "google/gemma-4-31b-it:free",
       });
     });
 
     test("trims summary content", async () => {
       setupMockStorage("test-api-key-123");
       setupMockFetch({
-        model: "google/gemini-2.0-flash-exp:free",
+        model: "google/gemma-4-31b-it:free",
         choices: [
           {
             message: {
@@ -200,7 +200,7 @@ describe("callOpenRouter", () => {
     test("uses article title in prompt", async () => {
       setupMockStorage("test-api-key-123");
       setupMockFetch({
-        model: "google/gemini-2.0-flash-exp:free",
+        model: "google/gemma-4-31b-it:free",
         choices: [
           {
             message: {
@@ -221,7 +221,7 @@ describe("callOpenRouter", () => {
     test("limits content to 2000 characters", async () => {
       setupMockStorage("test-api-key-123");
       setupMockFetch({
-        model: "google/gemini-2.0-flash-exp:free",
+        model: "google/gemma-4-31b-it:free",
         choices: [
           {
             message: {
@@ -303,7 +303,7 @@ describe("callOpenRouter", () => {
     test("throws invalid-response error when choices is empty", async () => {
       setupMockStorage("test-api-key-123");
       setupMockFetch({
-        model: "google/gemini-2.0-flash-exp:free",
+        model: "google/gemma-4-31b-it:free",
         choices: [],
       });
 
@@ -318,7 +318,7 @@ describe("callOpenRouter", () => {
     test("throws invalid-response error when choices is missing", async () => {
       setupMockStorage("test-api-key-123");
       setupMockFetch({
-        model: "google/gemini-2.0-flash-exp:free",
+        model: "google/gemma-4-31b-it:free",
       });
 
       await expect(() =>
@@ -332,7 +332,7 @@ describe("callOpenRouter", () => {
     test("throws invalid-response error when message is missing", async () => {
       setupMockStorage("test-api-key-123");
       setupMockFetch({
-        model: "google/gemini-2.0-flash-exp:free",
+        model: "google/gemma-4-31b-it:free",
         choices: [{}],
       });
 
@@ -347,7 +347,7 @@ describe("callOpenRouter", () => {
     test("throws invalid-response error when message content is not string", async () => {
       setupMockStorage("test-api-key-123");
       setupMockFetch({
-        model: "google/gemini-2.0-flash-exp:free",
+        model: "google/gemma-4-31b-it:free",
         choices: [
           {
             message: {

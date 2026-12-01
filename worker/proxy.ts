@@ -1,5 +1,5 @@
 /**
- * Séance Wayback proxy — Cloudflare Worker (free tier, no secrets, no KV).
+ * Séance Wayback proxy: Cloudflare Worker (free tier, no secrets, no KV).
  *
  * Why it exists: the Wayback Machine's CDX API and raw snapshot responses do
  * not send `Access-Control-Allow-Origin`, so a browser app cannot call them

@@ -130,3 +130,27 @@ export function normalizeUrl(input: string): string {
 
   return normalized;
 }
+
+/**
+ * Reduce a URL to its domain (scheme + host + "/").
+ *
+ * Used for the "Try domain only" recovery: when an exact URL has no
+ * snapshots, the domain homepage often does. Returns null when there is
+ * nothing to strip (the URL is already domain-only) or the input is not
+ * a valid absolute http(s) URL.
+ */
+export function domainOnlyUrl(input: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(input);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    return null;
+  }
+  if (url.pathname === "/" && url.search === "" && url.hash === "") {
+    return null;
+  }
+  return `${url.protocol}//${url.host}/`;
+}

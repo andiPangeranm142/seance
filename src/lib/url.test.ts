@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, test } from "vitest";
-import { isHttpUrl, normalizeUrl } from "./url";
+import { isHttpUrl, normalizeUrl, domainOnlyUrl } from "./url";
 import * as fc from "fast-check";
 
 describe("isHttpUrl", () => {
@@ -434,3 +434,32 @@ function validUrlArb(): fc.Arbitrary<string> {
     return url;
   }).filter((url) => isHttpUrl(url));
 }
+
+describe("domainOnlyUrl", () => {
+  test("strips a path", () => {
+    expect(domainOnlyUrl("https://example.com/dead-page")).toBe("https://example.com/");
+  });
+
+  test("strips path, query, and fragment", () => {
+    expect(domainOnlyUrl("https://example.com/a/b?x=1#top")).toBe("https://example.com/");
+  });
+
+  test("strips a query on a bare domain", () => {
+    expect(domainOnlyUrl("https://example.com/?x=1")).toBe("https://example.com/");
+  });
+
+  test("keeps a non-default port", () => {
+    expect(domainOnlyUrl("http://example.com:8080/page")).toBe("http://example.com:8080/");
+  });
+
+  test("returns null for a bare domain", () => {
+    expect(domainOnlyUrl("https://example.com/")).toBeNull();
+    expect(domainOnlyUrl("https://example.com")).toBeNull();
+  });
+
+  test("returns null for invalid or non-http(s) input", () => {
+    expect(domainOnlyUrl("not a url")).toBeNull();
+    expect(domainOnlyUrl("")).toBeNull();
+    expect(domainOnlyUrl("ftp://example.com/page")).toBeNull();
+  });
+});

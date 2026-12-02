@@ -742,3 +742,105 @@ a {
   border-radius: 4px;
   padding: 0.05rem 0.35rem;
 }
+
+.error-recovery {
+  margin: 0.75rem 0 0;
+}
+
+.error-recovery-button {
+  font: inherit;
+  cursor: pointer;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--candle-dim);
+  border-radius: 0.5rem;
+  background: var(--bg-raised);
+  color: var(--candle);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+}
+
+.error-recovery-button:hover {
+  border-color: var(--candle);
+}
+
+.summon-form-label {
+  display: block;
+  margin: 0 0 0.5rem;
+  color: var(--ink-dim);
+  font-size: 0.95rem;
+}
+
+.summon-form-input-wrapper {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.summon-form-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--bg-raised);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+}
+
+.summon-form-input::placeholder {
+  color: var(--muted);
+}
+
+.summon-form-input:focus-visible {
+  border-color: var(--candle);
+}
+
+.summon-form-input:disabled {
+  opacity: 0.6;
+}
+
+.summon-form-button {
+  flex-shrink: 0;
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--candle);
+  border-radius: 0.5rem;
+  background: var(--candle);
+  color: #0d0a14;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.summon-form-button:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.summon-form-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.summon-form-button-spinner {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-right: 0.4rem;
+  border: 2px solid rgb(13 10 20 / 0.35);
+  border-top-color: #0d0a14;
+  border-radius: 50%;
+  vertical-align: -0.15rem;
+  animation: summon-spin 0.8s linear infinite;
+}
+
+@keyframes summon-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.summon-form-error {
+  margin: 0.5rem 0 0;
+  color: var(--danger);
+  font-size: 0.9rem;
+}

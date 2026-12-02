@@ -28,6 +28,9 @@ flowchart LR
 
 1. **Summon**: paste any URL. Séance normalizes it (scheme, trailing slash,
    `www`, tracking parameters) and asks the Wayback Machine for snapshots.
+   If no snapshots exist for the exact URL, the error banner offers a
+   one-click "Try domain only" retry that drops the path and searches the
+   domain instead.
 2. **Timeline**: pick any snapshot from the page's history, grouped by year
    and month.
 3. **Read**: the archived HTML is reconstructed into a clean reader view

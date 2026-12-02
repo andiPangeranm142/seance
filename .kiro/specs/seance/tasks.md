@@ -249,3 +249,19 @@ non-functional section.
     `tasks.md` (+ tests).
   - Acceptance: full suite green; live E2E confirms the re-summoned
     geocities Graveyard entry shows the Jan 2007 homepage, not Petabox.
+
+- [ ] **T28. Wave 7: "Try domain only" recovery + summon form styling (2 Dec, from real user feedback on X)**
+  - A user tried the placeholder URL (https://example.com/dead-page) and
+    got "No snapshots found", while the error already suggested trying the
+    domain. Add a one-click "Try domain only" button on no-snapshots
+    errors that drops the path and re-summons the domain (new
+    `domainOnlyUrl` helper in `src/lib/url.ts`, tracked last-summoned URL
+    in `App.tsx`). Also style the previously unstyled summon form
+    (label, input, gold Summon button, spinner, error text) with the
+    design tokens, so the button no longer renders as the browser/iOS
+    default.
+  - Files: `src/App.tsx`, `src/lib/url.ts`, `src/index.css`, `README.md`,
+    `tasks.md` (+ tests).
+  - Acceptance: full suite green; live E2E: summon the placeholder URL,
+    see the error with the button, click it, and the example.com homepage
+    resurrects; 390px screenshot shows the gold Summon button.

@@ -22,7 +22,7 @@ import { useGraveyard } from "./hooks/useGraveyard";
 import type { Article } from "./lib/extract";
 import type { GraveyardEntry } from "./lib/storage";
 import type { Snapshot, WaybackError } from "./lib/wayback";
-import { normalizeUrl } from "./lib/url";
+import { normalizeUrl, domainOnlyUrl } from "./lib/url";
 import { archiveUrlFor } from "./lib/share";
 import { buildDeepLink, parseDeepLink } from "./lib/deeplink";
 
@@ -47,6 +47,10 @@ export default function App(): React.ReactNode {
   // Track failed snapshots (failed to load individually)
   const [failedSnapshots, setFailedSnapshots] = useState<Map<string, string>>(new Map());
 
+  // Track the last summoned URL so a no-snapshots error can offer a
+  // one-click "Try domain only" retry.
+  const [lastSummonedUrl, setLastSummonedUrl] = useState<string | null>(null);
+
   // Auto-summon from ?url= and ?ts= on first load. Invalid params are ignored.
   const deepLinkHandled = useRef(false);
   useEffect(() => {
@@ -54,6 +58,7 @@ export default function App(): React.ReactNode {
     deepLinkHandled.current = true;
     const link = parseDeepLink(window.location.search);
     if (link) {
+      setLastSummonedUrl(link.url);
       void summon(link.url, link.timestamp);
     }
     // Runs once on mount.
@@ -98,6 +103,7 @@ export default function App(): React.ReactNode {
     clearError();
     setCurrentArticle(null);
     setFailedSnapshots(new Map());
+    setLastSummonedUrl(rawUrl);
     summon(rawUrl, timestamp);
   }
 
@@ -113,6 +119,12 @@ export default function App(): React.ReactNode {
     setCurrentArticle(null);
     setFailedSnapshots(new Map());
     summon(entry.url, entry.timestamp);
+  }
+
+  function handleTryDomainOnly(): void {
+    const domainUrl = lastSummonedUrl ? domainOnlyUrl(lastSummonedUrl) : null;
+    if (!domainUrl) return;
+    handleSummon(domainUrl);
   }
 
   function handleRemoveGraveyard(url: string): void {
@@ -147,6 +159,13 @@ export default function App(): React.ReactNode {
   // Get progress text for StatusBanner (StatusBanner expects string | undefined, not null)
   const progressText = isSummoning ? progress : undefined;
 
+  // Domain-only retry for a no-snapshots error: only when the failed URL
+  // actually has a path (or query/fragment) to drop.
+  const domainOnly =
+    isError && error?.kind === "no-snapshots" && lastSummonedUrl
+      ? domainOnlyUrl(lastSummonedUrl)
+      : null;
+
   return (
     <div className="app-shell">
       <header className="hero">
@@ -178,6 +197,15 @@ export default function App(): React.ReactNode {
           }
           stage={progressText}
         />
+
+        {/* One-click recovery for a no-snapshots error: retry the domain. */}
+        {domainOnly && (
+          <div className="error-recovery">
+            <button type="button" className="error-recovery-button" onClick={handleTryDomainOnly}>
+              Try domain only
+            </button>
+          </div>
+        )}
 
         {/* Fallback mode notice (when proxy is not configured and not summoning/error) */}
         {fallbackMode && !isSummoning && !isError && !isFallback && (

@@ -266,7 +266,7 @@ non-functional section.
     see the error with the button, click it, and the example.com homepage
     resurrects; 390px screenshot shows the gold Summon button.
 
-- [ ] **T29. Wave 8: second proxy (Pages Function) + fallback loading state (2 Dec, from Andi testing on his phone)**
+- [x] **T29. Wave 8: second proxy (Pages Function) + fallback loading state (2 Dec, from Andi testing on his phone)**
   - Andi pasted https://vine.co/ on his iPhone and got "Proxy unavailable"
     with a blank white frame. The Worker was up (CDX 200 from this machine),
     but his phone could not reach workers.dev while archive.org still

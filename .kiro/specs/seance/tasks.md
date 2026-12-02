@@ -250,7 +250,7 @@ non-functional section.
   - Acceptance: full suite green; live E2E confirms the re-summoned
     geocities Graveyard entry shows the Jan 2007 homepage, not Petabox.
 
-- [ ] **T28. Wave 7: "Try domain only" recovery + summon form styling (2 Dec, from real user feedback on X)**
+- [x] **T28. Wave 7: "Try domain only" recovery + summon form styling (2 Dec, from real user feedback on X)**
   - A user tried the placeholder URL (https://example.com/dead-page) and
     got "No snapshots found", while the error already suggested trying the
     domain. Add a one-click "Try domain only" button on no-snapshots

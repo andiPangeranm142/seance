@@ -112,7 +112,7 @@ export default function App(): React.ReactNode {
     clearError();
     setCurrentArticle(null);
     setFailedSnapshots(new Map());
-    summon(entry.url);
+    summon(entry.url, entry.timestamp);
   }
 
   function handleRemoveGraveyard(url: string): void {
@@ -237,7 +237,7 @@ export default function App(): React.ReactNode {
             </div>
 
             {/* 
-              Fallback iframe - shows the snapshot with the Wayback toolbar.
+              Fallback iframe - shows the snapshot without scripts, so there is no Wayback toolbar (the toolbar needs scripts to run).
               Sandbox flags:
               - allow-forms: Allows forms (needed for archive interaction)
               - allow-popups: Allows popups (needed for archive links)
@@ -247,8 +247,8 @@ export default function App(): React.ReactNode {
               NOTE: We intentionally DO NOT use allow-scripts, allow-top-navigation
               or allow-pointer-lock. Archived pages must not run script inside our
               origin context; the "View on archive.org" button below opens the
-              full interactive snapshot in a new tab instead.
-              to prevent the iframe from taking over our page or accessing device features.
+              full interactive snapshot in a new tab instead, to prevent the
+              iframe from taking over our page or accessing device features.
               This keeps the embedded archive isolated while still functional.
             */}
             <div className="fallback-iframe-wrapper">

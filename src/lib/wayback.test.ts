@@ -463,6 +463,22 @@ describe("WaybackClient", () => {
       expect(snapshot?.statusCode).toBe(200);
     });
 
+    test("passes a requested timestamp to the Availability API", async () => {
+      setupMockFetch(availabilityExampleData);
+
+      await client.closestSnapshot("http://example.com/", "20070104042307");
+      const calledUrl = String(vi.mocked(fetch).mock.calls[0][0]);
+      expect(calledUrl).toContain("timestamp=20070104042307");
+    });
+
+    test("omits the timestamp param when none is requested", async () => {
+      setupMockFetch(availabilityExampleData);
+
+      await client.closestSnapshot("http://example.com/");
+      const calledUrl = String(vi.mocked(fetch).mock.calls[0][0]);
+      expect(calledUrl).not.toContain("timestamp=");
+    });
+
     test("parses the live Availability API shape (status + snapshot URL)", async () => {
       setupMockFetch(availabilityRealShapeData);
 

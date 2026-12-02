@@ -118,6 +118,7 @@ export default function SummonForm({ busy, progressText, onSummon }: SummonFormP
           disabled={busy}
           aria-invalid={!!error}
           aria-describedby={error ? "summon-error" : undefined}
+          aria-keyshortcuts="/"
           className="summon-form-input"
         />
         <button
@@ -138,6 +139,9 @@ export default function SummonForm({ busy, progressText, onSummon }: SummonFormP
           )}
         </button>
       </div>
+      <p className="summon-form-shortcut-hint">
+        Press <kbd>/</kbd> to focus the URL input
+      </p>
       {error && (
         <p id="summon-error" className="summon-form-error" role="alert">
           {error}

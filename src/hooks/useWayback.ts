@@ -162,7 +162,7 @@ export function useWayback(
             progress:
               candidate === first
                 ? "Reconstructing the page…"
-                : "Newest snapshot was empty. Trying an older one…",
+                : "That snapshot was empty. Trying another one…",
           });
           try {
             const html = await client.fetchSnapshot(candidate);
@@ -200,7 +200,7 @@ export function useWayback(
         if (err.kind === "proxy-down" || err.kind === "network") {
           try {
             // Fetch closest snapshot via Availability API (direct, CORS-enabled)
-            const closest = await client.closestSnapshot(normalizedUrl);
+            const closest = await client.closestSnapshot(normalizedUrl, timestamp);
             
             if (closest) {
               // Fallback mode with closest snapshot

@@ -245,15 +245,19 @@ export class WaybackClient {
    * @returns Snapshot object if found, null otherwise
    * @throws {WaybackError} If the URL is invalid
    */
-  async closestSnapshot(url: string): Promise<Snapshot | null> {
+  async closestSnapshot(url: string, timestamp?: string): Promise<Snapshot | null> {
     // Validate URL first
     if (!url || typeof url !== "string") {
       throw new WaybackError("invalid-url", "Invalid URL");
     }
 
     // Availability API endpoint (CORS-enabled, no proxy needed)
+    // The Availability API accepts a timestamp, so a requested date is
+    // honoured even when the proxy is down and this fallback runs.
     const encodedUrl = encodeURIComponent(url);
-    const availabilityUrl = `https://archive.org/wayback/available?url=${encodedUrl}`;
+    const timestampParam =
+      timestamp && /^\d{14}$/.test(timestamp) ? `&timestamp=${timestamp}` : "";
+    const availabilityUrl = `https://archive.org/wayback/available?url=${encodedUrl}${timestampParam}`;
 
     try {
       const controller = new AbortController();

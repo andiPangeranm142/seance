@@ -25,6 +25,14 @@ describe("SummonForm", () => {
       expect(input).toBeVisible();
     });
 
+    test("shows the / shortcut hint and wires aria-keyshortcuts", () => {
+      render(<SummonForm busy={false} onSummon={() => {}} />);
+      expect(screen.getByText(/to focus the URL input/)).toBeInTheDocument();
+      expect(screen.getByText("/", { selector: "kbd" })).toBeInTheDocument();
+      const input = screen.getByPlaceholderText("https://example.com/dead-page");
+      expect(input).toHaveAttribute("aria-keyshortcuts", "/");
+    });
+
     test("renders submit button", () => {
       render(<SummonForm busy={false} onSummon={() => {}} />);
       const button = screen.getByRole("button", { name: "Summon" });

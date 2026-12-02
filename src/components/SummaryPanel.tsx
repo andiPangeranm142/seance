@@ -283,7 +283,8 @@ export default function SummaryPanel({
         <div className="summary-panel-content">
           <h3 className="summary-panel-title">AI Summary</h3>
           <p className="summary-panel-description">
-            Get a concise summary of this article using AI.
+            Get a concise summary of this article using AI. Summarizing sends the article text to
+            OpenRouter using your key.
           </p>
         </div>
         <div className="summary-panel-actions">

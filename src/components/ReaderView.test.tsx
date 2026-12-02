@@ -171,12 +171,26 @@ describe("ReaderView sharing", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     render(<ReaderView article={sampleArticle} />);
-    fireEvent.click(screen.getByRole("button", { name: /copy shareable link/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
     await screen.findByText("Link copied");
     const copied = writeText.mock.calls[0][0] as string;
     const params = new URL(copied).searchParams;
     expect(params.get("url")).toBe("http://example.com/dead-page");
     expect(params.get("ts")).toBe("20261117043019");
+  });
+
+  test("repeated copy re-announces the status (status element remounts)", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    render(<ReaderView article={sampleArticle} />);
+    const button = screen.getByRole("button", { name: "Copy link" });
+    fireEvent.click(button);
+    await screen.findByText("Link copied");
+    const first = screen.getByText("Link copied");
+    fireEvent.click(button);
+    await screen.findByText("Link copied");
+    const second = screen.getByText("Link copied");
+    expect(second).not.toBe(first);
   });
 
   test("Copy citation copies the formatted citation", async () => {
@@ -193,13 +207,13 @@ describe("ReaderView sharing", () => {
   test("Share button only appears when navigator.share exists and uses it", async () => {
     vi.stubGlobal("navigator", {});
     const { unmount } = render(<ReaderView article={sampleArticle} />);
-    expect(screen.queryByRole("button", { name: "Share this resurrection" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
     unmount();
 
     const share = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { share });
     render(<ReaderView article={sampleArticle} />);
-    fireEvent.click(screen.getByRole("button", { name: "Share this resurrection" }));
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
     expect(share).toHaveBeenCalledWith(expect.objectContaining({ title: "Sample Article" }));
   });
 });

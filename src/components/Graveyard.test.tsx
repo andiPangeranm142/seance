@@ -94,7 +94,7 @@ describe("Graveyard", () => {
       render(<Graveyard entries={mockEntries} onResummon={() => {}} onRemove={() => {}} />);
       
       // Get the graveyard container
-      const entriesContainer = screen.getByRole("status", { name: "Resurrection graveyard" });
+      const entriesContainer = screen.getByRole("region", { name: "Resurrection graveyard" });
       const firstTitle = entriesContainer.querySelector(".graveyard-entry-title");
       expect(firstTitle).toHaveTextContent("Dead Page 1");
     });
@@ -127,10 +127,20 @@ describe("Graveyard", () => {
   });
 
   describe("aria attributes", () => {
-    test("graveyard container has role status", () => {
+    test("only the no-match message is a live region", () => {
       render(<Graveyard entries={mockEntries} onResummon={() => {}} onRemove={() => {}} />);
-      
-      expect(screen.getByRole("status")).toBeInTheDocument();
+
+      // The section itself is not a live region, so typing in the search
+      // input does not re-announce the whole list.
+      const section = screen.getByRole("region", { name: "Resurrection graveyard" });
+      expect(section).not.toHaveAttribute("aria-live");
+      expect(screen.queryByRole("status")).toBeNull();
+
+      // Filtering to no match shows a polite live-region message.
+      fireEvent.change(screen.getByLabelText("Search graveyard"), { target: { value: "zzz-no-match" } });
+      const message = screen.getByText("No graveyard entries match your search.");
+      expect(message).toHaveAttribute("role", "status");
+      expect(message).toHaveAttribute("aria-live", "polite");
     });
   });
 });

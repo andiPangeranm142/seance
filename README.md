@@ -35,6 +35,13 @@ flowchart LR
 4. **Export**: download the resurrected page as Markdown or standalone HTML.
 5. **Graveyard**: every resurrection is kept in a local history so you can
    revisit past séances. No account, no server-side storage.
+6. **Share**: every resurrection has a shareable deep link (`?url=` and
+   `?ts=`) that re-summons the same snapshot when opened. The reader view
+   offers Copy link, Copy citation, and native Share.
+7. **Examples and shortcuts**: three one-click dead sites under the form
+   (vine.co, geocities.com pinned to its Jan 2007 homepage, and
+   blog.posterous.com). Press `/` to focus the URL input, and filter the
+   Graveyard by URL or title.
 
 No API key is needed for the core flow. An optional AI summary is available:
 with a user-provided OpenRouter key (stored only in the browser), the reader
@@ -64,8 +71,9 @@ key and no account on the reader's side.
 
 **Fallback:** without a proxy (or when the proxy is unreachable), Séance
 falls back to the Availability API directly from the browser and shows the
-closest snapshot in an embedded frame, with a banner explaining that the
-reader view and timeline need the proxy. The browser cannot fetch CDX data
+closest snapshot in an embedded frame (no scripts, so no Wayback toolbar;
+use the "View on archive.org" button for the full interactive snapshot),
+with a banner explaining that the reader view and timeline need the proxy. The browser cannot fetch CDX data
 or snapshot HTML directly, so the full experience (timeline, reader view,
 export) needs the proxy. The Availability API (which is CORS-open) is also
 used by the bundled MCP server's `wayback_closest` tool.

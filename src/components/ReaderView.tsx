@@ -81,6 +81,9 @@ function renderBlock(block: ContentBlock, key: number): React.ReactNode {
  */
 export default function ReaderView({ article, summarySlot }: ReaderViewProps): React.ReactNode {
   const [shareStatus, setShareStatus] = useState("");
+  // Bumped on every copy so the status element remounts (via key) and
+  // screen readers re-announce even a repeated identical message.
+  const [shareCount, setShareCount] = useState(0);
 
   const deepLink = article
     ? buildDeepLink(
@@ -93,6 +96,7 @@ export default function ReaderView({ article, summarySlot }: ReaderViewProps): R
   const copyAndAnnounce = async (text: string, success: string) => {
     const ok = await copyText(text);
     setShareStatus(ok ? success : "Copy failed. Select and copy manually.");
+    setShareCount((count) => count + 1);
   };
 
   const handleCopyLink = () => copyAndAnnounce(deepLink, "Link copied");
@@ -198,7 +202,7 @@ export default function ReaderView({ article, summarySlot }: ReaderViewProps): R
           type="button"
           className="readerview-export-button readerview-share-link"
           onClick={handleCopyLink}
-          aria-label="Copy shareable link to this resurrection"
+          aria-label="Copy link"
         >
           Copy link
         </button>
@@ -206,7 +210,7 @@ export default function ReaderView({ article, summarySlot }: ReaderViewProps): R
           type="button"
           className="readerview-export-button readerview-share-citation"
           onClick={handleCopyCitation}
-          aria-label="Copy citation for this snapshot"
+          aria-label="Copy citation"
         >
           Copy citation
         </button>
@@ -215,12 +219,12 @@ export default function ReaderView({ article, summarySlot }: ReaderViewProps): R
             type="button"
             className="readerview-export-button readerview-share-native"
             onClick={handleShare}
-            aria-label="Share this resurrection"
+            aria-label="Share"
           >
             Share
           </button>
         )}
-        <span className="readerview-share-status" role="status" aria-live="polite">
+        <span key={shareCount} className="readerview-share-status" role="status" aria-live="polite">
           {shareStatus}
         </span>
       </div>

@@ -30,6 +30,8 @@ export interface GraveyardProps {
  * - Re-summon button (calls onResummon with entry)
  * - Remove button (calls onRemove with entry url)
  * - Search input filtering entries by URL or title
+ * - Only the no-match message is a live region, so typing in the search
+ *   input does not re-announce the list
  * - Empty state when no entries
  */
 export default function Graveyard({
@@ -62,7 +64,7 @@ export default function Graveyard({
   }
 
   return (
-    <section className="graveyard" role="status" aria-live="polite" aria-label="Resurrection graveyard">
+    <section className="graveyard" aria-label="Resurrection graveyard">
       <h2 className="graveyard-title">Graveyard</h2>
       <label htmlFor="graveyard-search" className="graveyard-search-label">
         Search graveyard
@@ -76,7 +78,9 @@ export default function Graveyard({
         onChange={(e) => setFilter(e.target.value)}
       />
       {visible.length === 0 && (
-        <p className="graveyard-empty">No graveyard entries match your search.</p>
+        <p className="graveyard-empty" role="status" aria-live="polite">
+          No graveyard entries match your search.
+        </p>
       )}
       <ul className="graveyard-list" role="list">
         {visible.map((entry) => {

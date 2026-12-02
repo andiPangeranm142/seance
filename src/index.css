@@ -727,3 +727,18 @@ a {
   display: inline-block;
   text-decoration: none;
 }
+
+.summon-form-shortcut-hint {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.summon-form-shortcut-hint kbd {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0.05rem 0.35rem;
+}

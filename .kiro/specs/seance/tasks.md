@@ -141,7 +141,7 @@ non-functional section.
     local worker (`npm run worker:dev` + `.env.local`); fallback mode
     triggers when the proxy URL is unset. (R1.3–R1.6, R5.1, R6.1–R6.3)
 
-- [ ] **T14. Optional AI summary (user key only)**
+- [x] **T14. Optional AI summary (user key only)**
   - Add a "Summarize" action in `ReaderView`, visible only when an
     OpenRouter key is stored in localStorage. Call the OpenRouter chat API
     with a free model and a short prompt; render the summary inline; inline
@@ -152,7 +152,7 @@ non-functional section.
     made; with a key, a summary renders for a loaded article; failures show
     an inline error and keep the page readable. (R7.1–R7.3)
 
-- [ ] **T15. Deploy the proxy and verify end-to-end (manual)**
+- [x] **T15. Deploy the proxy and verify end-to-end (manual)**
   - Deploy the Worker (`npm run worker:deploy`), set `VITE_WAYBACK_PROXY_URL`
     in `.env.local`, then verify the production build (`npm run build` +
     `npm run preview`) end-to-end with three known-dead URLs: `vine.co`,
@@ -180,7 +180,7 @@ non-functional section.
   - Acceptance: all four commands pass; bundle size recorded in the task
     result. (NFR4, NFR5)
 
-- [ ] **T18. Repo hygiene for submission**
+- [x] **T18. Repo hygiene for submission**
   - Re-read `README.md` against the built app and fix any drift; confirm
     `LICENSE` (MIT) is present, `.gitignore` does not ignore `.kiro`, and
     `.kiro/` contains specs, steering, hooks, MCP settings, and the
@@ -231,3 +231,21 @@ non-functional section.
 - [x] **T26. Pin geocities.com example to the Jan 2007 capture**
   - The newest geocities.com capture is the Internet Archive's Petabox page, not a GeoCities page. The example now pins timestamp 20070104042307 (verified Yahoo! GeoCities homepage, title "Yahoo! GeoCities: Get a free web site with easy-to-use site building tools"). ExampleLink gains an optional timestamp, passed through handleSummon to summon.
   - Files: `src/components/ExampleLinks.tsx`, `src/components/ExampleLinks.test.tsx`, `src/App.tsx`.
+
+- [ ] **T27. Wave 6: post-review fixes (2 Dec, after the Kiro Web final review)**
+  - Fix the three Medium findings (README/tasks.md drift, Graveyard live
+    region scope, re-summon timestamp) plus the low-cost Low findings:
+    neutral retry message, Availability fallback honours the requested
+    timestamp, og:url / og:site_name / image alt tags, visible `/` shortcut
+    hint with aria-keyshortcuts, share-button accessible names matching
+    their visible text, share-status re-announcement on repeated copies,
+    OpenRouter disclosure in the summary panel, and the broken fallback
+    iframe comment. Add tests for the live-region scope, the timestamped
+    Availability call, the `/` hint, and the OG tags.
+  - Files: `src/App.tsx`, `src/components/Graveyard.tsx`,
+    `src/components/ReaderView.tsx`, `src/components/SummonForm.tsx`,
+    `src/components/SummaryPanel.tsx`, `src/hooks/useWayback.ts`,
+    `src/lib/wayback.ts`, `src/index.css`, `index.html`, `README.md`,
+    `tasks.md` (+ tests).
+  - Acceptance: full suite green; live E2E confirms the re-summoned
+    geocities Graveyard entry shows the Jan 2007 homepage, not Petabox.

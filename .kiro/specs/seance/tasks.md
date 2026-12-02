@@ -163,7 +163,7 @@ non-functional section.
   - Acceptance: all three URLs resurrect; timeline selection works; both
     exports download. (R1–R4)
 
-- [ ] **T16. Accessibility + responsive polish**
+- [x] **T16. Accessibility + responsive polish**
   - Audit at 360 px width (no horizontal scroll), keyboard-only navigation
     (visible focus everywhere), `prefers-reduced-motion` (disable decorative
     animation), and screen-reader announcements for summon results/errors.

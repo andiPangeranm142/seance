@@ -134,3 +134,35 @@ describe("Graveyard", () => {
     });
   });
 });
+
+describe("Graveyard search", () => {
+  const entries = [
+    { url: "https://vine.co", timestamp: "20170101000000", title: "Vine", resurrectedAt: "2026-01-03T00:00:00.000Z" },
+    { url: "https://geocities.com", timestamp: "20090101000000", title: "Welcome Home", resurrectedAt: "2026-01-02T00:00:00.000Z" },
+    { url: "https://blog.posterous.com", timestamp: "20080620082631", title: "Posterous Blog", resurrectedAt: "2026-01-01T00:00:00.000Z" },
+  ];
+
+  test("filters by URL", () => {
+    render(<Graveyard entries={entries} onResummon={() => {}} onRemove={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Search graveyard"), { target: { value: "GEOCITIES" } });
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.getByText("Welcome Home")).toBeInTheDocument();
+  });
+
+  test("filters by title", () => {
+    render(<Graveyard entries={entries} onResummon={() => {}} onRemove={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Search graveyard"), { target: { value: "posterous blog" } });
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.getByText("Posterous Blog")).toBeInTheDocument();
+  });
+
+  test("shows a no-match message and restores entries when cleared", () => {
+    render(<Graveyard entries={entries} onResummon={() => {}} onRemove={() => {}} />);
+    const input = screen.getByLabelText("Search graveyard");
+    fireEvent.change(input, { target: { value: "zzz" } });
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    expect(screen.getByText("No graveyard entries match your search.")).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "" } });
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+  });
+});

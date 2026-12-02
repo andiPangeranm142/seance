@@ -189,3 +189,41 @@ non-functional section.
   - Files: `README.md`, `src/App.tsx` (only if placeholder copy remains).
   - Acceptance: `git status` shows a clean, committable tree; a stranger
     can clone, `npm install`, `npm run dev`, and summon a dead link.
+
+## Wave 5: Additions (sharing, discovery, hardening)
+
+- [x] **T19. Deep links (`src/lib/deeplink.ts`) + property tests**
+  - `parseDeepLink` reads `?url=` and `?ts=`; `buildDeepLink` builds them.
+    Invalid params are ignored. App auto-summons on load and updates the
+    address bar with `history.replaceState` after each resurrection.
+  - Files: `src/lib/deeplink.ts`, `src/lib/deeplink.test.ts`, `src/App.tsx`,
+    `src/hooks/useWayback.ts`, `src/lib/time.ts` (`nearestTimestamp`).
+
+- [x] **T20. Share and citation**
+  - ReaderView: Copy link, Copy citation, and `navigator.share` when
+    available; aria-labels on export buttons.
+  - Files: `src/lib/share.ts`, `src/lib/share.test.ts`,
+    `src/components/ReaderView.tsx`.
+
+- [x] **T21. One-click examples**
+  - vine.co, geocities.com, and blog.posterous.com (verified Wayback
+    captures from 2008) under the summon form.
+  - Files: `src/components/ExampleLinks.tsx` and its test.
+
+- [x] **T22. Social meta**
+  - Open Graph and Twitter Card tags in `index.html`, with a generated
+    1200x630 `public/og-image.png`.
+
+- [x] **T23. Keyboard shortcut and graveyard search**
+  - `/` focuses the URL input outside text fields; Graveyard filters by URL
+    or title.
+  - Files: `src/components/SummonForm.tsx`, `src/components/Graveyard.tsx`.
+
+- [x] **T24. Accessibility and hardening**
+  - StatusBanner `success` status announces a resurrection. Fallback iframe
+    drops `allow-scripts`; a "View on archive.org" button opens the snapshot
+    in a new tab.
+  - Files: `src/components/StatusBanner.tsx`, `src/App.tsx`.
+
+- [x] **T25. Timeline cross-month selection test**
+  - Files: `src/components/Timeline.test.tsx`.

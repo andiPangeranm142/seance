@@ -8,7 +8,7 @@
 /**
  * Status states for the banner.
  */
-export type StatusBannerStatus = "idle" | "loading" | "error" | "fallback";
+export type StatusBannerStatus = "idle" | "loading" | "success" | "error" | "fallback";
 
 /**
  * Props for StatusBanner component.
@@ -49,6 +49,9 @@ export default function StatusBanner({
       aria-live="polite"
     >
       {status === "loading" && stage && <p>{stage}</p>}
+      {status === "success" && message && (
+        <p className="status-banner-message status-banner-message-success">{message}</p>
+      )}
       {status === "error" && message && (
         <p className="status-banner-message" role="alert">
           {message}

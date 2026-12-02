@@ -6,11 +6,15 @@
  * - Snapshot date and original URL display
  * - Link to archived copy at archive.org
  * - Export buttons for Markdown and HTML
+ * - Share actions: copy link, copy citation, native share when available
  * - Summary action slot (for future AI summary feature)
  */
 
+import { useState } from "react";
 import type { Article, ContentBlock } from "../lib/extract";
 import { formatDisplay } from "../lib/time";
+import { buildDeepLink } from "../lib/deeplink";
+import { archiveUrlFor, buildCitation, copyText } from "../lib/share";
 import { toMarkdown, toStandaloneHtml, download } from "../lib/export";
 
 /**
@@ -76,6 +80,40 @@ function renderBlock(block: ContentBlock, key: number): React.ReactNode {
  * - Never uses dangerouslySetInnerHTML
  */
 export default function ReaderView({ article, summarySlot }: ReaderViewProps): React.ReactNode {
+  const [shareStatus, setShareStatus] = useState("");
+
+  const deepLink = article
+    ? buildDeepLink(
+        `${window.location.origin}${window.location.pathname}`,
+        article.snapshot.originalUrl,
+        article.snapshot.timestamp,
+      )
+    : "";
+
+  const copyAndAnnounce = async (text: string, success: string) => {
+    const ok = await copyText(text);
+    setShareStatus(ok ? success : "Copy failed. Select and copy manually.");
+  };
+
+  const handleCopyLink = () => copyAndAnnounce(deepLink, "Link copied");
+
+  const handleCopyCitation = () => {
+    if (!article) return;
+    const { originalUrl, timestamp } = article.snapshot;
+    return copyAndAnnounce(buildCitation(article.title, originalUrl, timestamp), "Citation copied");
+  };
+
+  const handleShare = async () => {
+    if (!article) return;
+    try {
+      await navigator.share({ title: article.title, url: deepLink });
+    } catch {
+      // User dismissed the share sheet or sharing failed: nothing to do.
+    }
+  };
+
+  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+
   const handleDownloadMarkdown = () => {
     if (!article) return;
     download(
@@ -101,6 +139,7 @@ export default function ReaderView({ article, summarySlot }: ReaderViewProps): R
         className="readerview-export-button readerview-export-button-md"
         onClick={handleDownloadMarkdown}
         disabled={!article}
+        aria-label="Download Markdown file"
       >
         Download Markdown
       </button>
@@ -109,6 +148,7 @@ export default function ReaderView({ article, summarySlot }: ReaderViewProps): R
         className="readerview-export-button readerview-export-button-html"
         onClick={handleDownloadHtml}
         disabled={!article}
+        aria-label="Download HTML file"
       >
         Download HTML
       </button>
@@ -130,7 +170,7 @@ export default function ReaderView({ article, summarySlot }: ReaderViewProps): R
   const originalUrl = snapshot.originalUrl;
   const timestamp = snapshot.timestamp;
   const displayDate = formatDisplay(timestamp);
-  const archiveUrl = `https://web.archive.org/web/${timestamp}/${originalUrl}`;
+  const archiveUrl = archiveUrlFor(timestamp, originalUrl);
 
   return (
     <article className="readerview">
@@ -152,6 +192,38 @@ export default function ReaderView({ article, summarySlot }: ReaderViewProps): R
           </p>
         </div>
       </header>
+
+      <div className="readerview-share">
+        <button
+          type="button"
+          className="readerview-export-button readerview-share-link"
+          onClick={handleCopyLink}
+          aria-label="Copy shareable link to this resurrection"
+        >
+          Copy link
+        </button>
+        <button
+          type="button"
+          className="readerview-export-button readerview-share-citation"
+          onClick={handleCopyCitation}
+          aria-label="Copy citation for this snapshot"
+        >
+          Copy citation
+        </button>
+        {canShare && (
+          <button
+            type="button"
+            className="readerview-export-button readerview-share-native"
+            onClick={handleShare}
+            aria-label="Share this resurrection"
+          >
+            Share
+          </button>
+        )}
+        <span className="readerview-share-status" role="status" aria-live="polite">
+          {shareStatus}
+        </span>
+      </div>
 
       {summarySlot && <div className="readerview-summary-action">{summarySlot}</div>}
 

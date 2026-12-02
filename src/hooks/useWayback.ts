@@ -17,6 +17,7 @@ import { WaybackClient, WaybackError, Snapshot } from "../lib/wayback";
 import { extractArticle } from "../lib/extract";
 import { Article } from "../lib/extract";
 import { normalizeUrl } from "../lib/url";
+import { nearestTimestamp } from "../lib/time";
 
 /**
  * Max snapshots to try during one summon before giving up. The newest
@@ -78,7 +79,7 @@ export interface UseWaybackReturn {
   error: WaybackError | null;
   fallbackMode: boolean;
   progress: string | undefined;
-  summon: (url: string) => Promise<void>;
+  summon: (url: string, timestamp?: string) => Promise<void>;
   selectSnapshot: (snapshot: Snapshot) => Promise<void>;
   clearError: () => void;
 }
@@ -113,7 +114,7 @@ export function useWayback(
 
   // Summon a URL - fetch snapshots and load first one
   const summon = useCallback(
-    async (url: string) => {
+    async (url: string, timestamp?: string) => {
       // Validate and normalize the URL first, before entering summoning state.
       // normalizeUrl lowercases scheme/host, drops default ports, strips
       // tracking params, and throws on non-http(s) input (R1.1).
@@ -140,10 +141,16 @@ export function useWayback(
         // with a substantial CDX record when the newest has no readable
         // content (redirect stubs, closure notices). Proxy/network failures
         // are not content problems: rethrow so the fallback path runs.
+        // A requested timestamp (deep link) makes the closest snapshot the
+        // first candidate instead of the newest.
+        const wanted = timestamp
+          ? nearestTimestamp(timestamp, snapshots.map((s) => s.timestamp))
+          : null;
+        const first = snapshots.find((s) => s.timestamp === wanted) ?? snapshots[0];
         const candidates = [
-          snapshots[0],
+          first,
           ...snapshots
-            .slice(1)
+            .filter((s) => s !== first)
             .filter((s) => (s.length ?? 0) >= SUBSTANTIAL_RECORD_BYTES),
         ];
         let article: Article | null = null;
@@ -153,7 +160,7 @@ export function useWayback(
           setState({
             status: "summoning",
             progress:
-              candidate === snapshots[0]
+              candidate === first
                 ? "Reconstructing the page…"
                 : "Newest snapshot was empty. Trying an older one…",
           });

@@ -335,3 +335,35 @@ describe("Timeline", () => {
     });
   });
 });
+
+describe("Timeline cross-month selection", () => {
+  const snaps = [
+    { timestamp: "20261122030900", originalUrl: "http://example.com/", statusCode: 200 },
+    { timestamp: "20261015142230", originalUrl: "http://example.com/", statusCode: 200 },
+    { timestamp: "20260908081500", originalUrl: "http://example.com/", statusCode: 200 },
+  ];
+
+  test("selecting snapshots in different months reports each one and moves aria-current", () => {
+    const onSelect = vi.fn();
+    const { rerender } = render(
+      <Timeline snapshots={snaps} selectedTimestamp="20261122030900" onSelect={onSelect} />,
+    );
+    const buttons = () => screen.getAllByRole("button");
+    expect(buttons()[0]).toHaveAttribute("aria-current", "true");
+
+    // Pick an entry from October (a different month than the selected November one)
+    fireEvent.click(buttons()[1]);
+    expect(onSelect).toHaveBeenLastCalledWith(snaps[1]);
+    rerender(<Timeline snapshots={snaps} selectedTimestamp={snaps[1].timestamp} onSelect={onSelect} />);
+    expect(buttons()[0]).not.toHaveAttribute("aria-current");
+    expect(buttons()[1]).toHaveAttribute("aria-current", "true");
+
+    // Then September
+    fireEvent.click(buttons()[2]);
+    expect(onSelect).toHaveBeenLastCalledWith(snaps[2]);
+    rerender(<Timeline snapshots={snaps} selectedTimestamp={snaps[2].timestamp} onSelect={onSelect} />);
+    expect(buttons()[1]).not.toHaveAttribute("aria-current");
+    expect(buttons()[2]).toHaveAttribute("aria-current", "true");
+    expect(onSelect).toHaveBeenCalledTimes(2);
+  });
+});

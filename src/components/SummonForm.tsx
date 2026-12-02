@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * Props for SummonForm component.
@@ -25,6 +25,25 @@ export interface SummonFormProps {
 export default function SummonForm({ busy, progressText, onSummon }: SummonFormProps) {
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Pressing "/" focuses the URL input unless the user is already typing.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) {
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) {
+        return;
+      }
+      e.preventDefault();
+      inputRef.current?.focus();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   // Validate URL format (client-side)
   const validateUrl = (input: string): boolean => {
@@ -90,6 +109,7 @@ export default function SummonForm({ busy, progressText, onSummon }: SummonFormP
       <div className="summon-form-input-wrapper">
         <input
           id="summon-url"
+          ref={inputRef}
           type="text"
           value={url}
           onChange={handleChange}

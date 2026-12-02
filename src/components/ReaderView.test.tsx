@@ -112,8 +112,8 @@ describe("ReaderView", () => {
   test("export buttons are disabled without an article and do nothing", () => {
     render(<ReaderView article={null} />);
     expect(screen.getByText(/No article loaded/)).toBeInTheDocument();
-    const mdButton = screen.getByRole("button", { name: "Download Markdown" });
-    const htmlButton = screen.getByRole("button", { name: "Download HTML" });
+    const mdButton = screen.getByRole("button", { name: /Download Markdown/ });
+    const htmlButton = screen.getByRole("button", { name: /Download HTML/ });
     expect(mdButton).toBeDisabled();
     expect(htmlButton).toBeDisabled();
     fireEvent.click(mdButton);
@@ -125,7 +125,7 @@ describe("ReaderView", () => {
 
   test("Download Markdown calls toMarkdown + download with an .md filename", () => {
     render(<ReaderView article={sampleArticle} />);
-    fireEvent.click(screen.getByRole("button", { name: "Download Markdown" }));
+    fireEvent.click(screen.getByRole("button", { name: /Download Markdown/ }));
     expect(toMarkdown).toHaveBeenCalledWith(sampleArticle);
     expect(download).toHaveBeenCalledWith(
       "resurrection-20261117043019.md",
@@ -136,7 +136,7 @@ describe("ReaderView", () => {
 
   test("Download HTML calls toStandaloneHtml + download with an .html filename", () => {
     render(<ReaderView article={sampleArticle} />);
-    fireEvent.click(screen.getByRole("button", { name: "Download HTML" }));
+    fireEvent.click(screen.getByRole("button", { name: /Download HTML/ }));
     expect(toStandaloneHtml).toHaveBeenCalledWith(sampleArticle);
     expect(download).toHaveBeenCalledWith(
       "resurrection-20261117043019.html",
@@ -153,5 +153,53 @@ describe("ReaderView", () => {
   test("renders no summary area when no slot is provided", () => {
     const { container } = render(<ReaderView article={sampleArticle} />);
     expect(container.querySelector(".readerview-summary-action")).toBeNull();
+  });
+});
+
+describe("ReaderView sharing", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test("export buttons have aria-labels", () => {
+    render(<ReaderView article={sampleArticle} />);
+    expect(screen.getByRole("button", { name: "Download Markdown file" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Download HTML file" })).toBeInTheDocument();
+  });
+
+  test("Copy link copies the deep link", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    render(<ReaderView article={sampleArticle} />);
+    fireEvent.click(screen.getByRole("button", { name: /copy shareable link/i }));
+    await screen.findByText("Link copied");
+    const copied = writeText.mock.calls[0][0] as string;
+    const params = new URL(copied).searchParams;
+    expect(params.get("url")).toBe("http://example.com/dead-page");
+    expect(params.get("ts")).toBe("20261117043019");
+  });
+
+  test("Copy citation copies the formatted citation", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    render(<ReaderView article={sampleArticle} />);
+    fireEvent.click(screen.getByRole("button", { name: /copy citation/i }));
+    await screen.findByText("Citation copied");
+    expect(writeText).toHaveBeenCalledWith(
+      `Sample Article. http://example.com/dead-page. Archived ${formatDisplay("20261117043019")}. Wayback Machine: https://web.archive.org/web/20261117043019/http://example.com/dead-page`,
+    );
+  });
+
+  test("Share button only appears when navigator.share exists and uses it", async () => {
+    vi.stubGlobal("navigator", {});
+    const { unmount } = render(<ReaderView article={sampleArticle} />);
+    expect(screen.queryByRole("button", { name: "Share this resurrection" })).toBeNull();
+    unmount();
+
+    const share = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { share });
+    render(<ReaderView article={sampleArticle} />);
+    fireEvent.click(screen.getByRole("button", { name: "Share this resurrection" }));
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({ title: "Sample Article" }));
   });
 });

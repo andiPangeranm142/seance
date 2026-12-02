@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, test } from "vitest";
-import { formatDisplay, formatTimestamp, parseTimestamp } from "./time";
+import { formatDisplay, formatTimestamp, nearestTimestamp, parseTimestamp } from "./time";
 import * as fc from "fast-check";
 
 describe("parseTimestamp", () => {
@@ -359,3 +359,25 @@ function incrementTimestamp(timestamp: string, seconds: number): string {
 
   return formatTimestamp(date);
 }
+
+describe("nearestTimestamp", () => {
+  test("picks the closest candidate", () => {
+    expect(nearestTimestamp("20200615000000", ["20200101000000", "20200610000000", "20210101000000"])).toBe("20200610000000");
+  });
+
+  test("returns null for empty candidates or invalid target", () => {
+    expect(nearestTimestamp("20200615000000", [])).toBeNull();
+    expect(nearestTimestamp("bad", ["20200101000000"])).toBeNull();
+  });
+
+  test("property: an exact match is always returned", () => {
+    const tsArb = fc
+      .date({ min: new Date("1996-01-01"), max: new Date("2030-01-01"), noInvalidDate: true })
+      .map((d) => formatTimestamp(d));
+    fc.assert(
+      fc.property(tsArb, fc.array(tsArb), (t, others) => {
+        expect(nearestTimestamp(t, [...others, t])).toBe(t);
+      }),
+    );
+  });
+});

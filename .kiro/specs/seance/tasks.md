@@ -171,7 +171,7 @@ non-functional section.
   - Acceptance: criteria R8.1–R8.4 verified by hand in the browser.
     (R8.1–R8.4)
 
-- [ ] **T17. Final verification**
+- [x] **T17. Final verification**
   - Run `npm run build`, `npm test`, `npm run typecheck`,
     `npm run lint` on a clean checkout. Confirm the production JS bundle is
     under 500 KB gzipped and that no `console.error` appears during a
@@ -232,7 +232,7 @@ non-functional section.
   - The newest geocities.com capture is the Internet Archive's Petabox page, not a GeoCities page. The example now pins timestamp 20070104042307 (verified Yahoo! GeoCities homepage, title "Yahoo! GeoCities: Get a free web site with easy-to-use site building tools"). ExampleLink gains an optional timestamp, passed through handleSummon to summon.
   - Files: `src/components/ExampleLinks.tsx`, `src/components/ExampleLinks.test.tsx`, `src/App.tsx`.
 
-- [ ] **T27. Wave 6: post-review fixes (2 Dec, after the Kiro Web final review)**
+- [x] **T27. Wave 6: post-review fixes (2 Dec, after the Kiro Web final review)**
   - Fix the three Medium findings (README/tasks.md drift, Graveyard live
     region scope, re-summon timestamp) plus the low-cost Low findings:
     neutral retry message, Availability fallback honours the requested

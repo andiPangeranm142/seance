@@ -87,12 +87,12 @@ export interface UseWaybackReturn {
 /**
  * Hook that manages the Wayback Machine summon lifecycle.
  * 
- * @param proxyUrl - The proxy URL (or null for fallback mode)
+ * @param proxyUrls - One proxy URL, a list tried in order, or null for fallback mode
  * @param options - Optional callback when resurrection succeeds
  * @returns Hook state and actions
  */
 export function useWayback(
-  proxyUrl: string | null,
+  proxyUrls: string | string[] | null,
   options: UseWaybackOptions = {},
 ): UseWaybackReturn {
   const [state, setState] = useState<SummonState>({ status: "idle" });
@@ -103,9 +103,10 @@ export function useWayback(
   // Keep ref in sync with state
   stateRef.current = state;
 
-  // Fallback mode when proxy URL is not set
-  const fallbackMode = proxyUrl === null;
-  const client = useMemo(() => new WaybackClient(proxyUrl), [proxyUrl]);
+  // Fallback mode when no proxy URL is set
+  const fallbackMode =
+    proxyUrls === null || (Array.isArray(proxyUrls) && proxyUrls.length === 0);
+  const client = useMemo(() => new WaybackClient(proxyUrls), [proxyUrls]);
 
   // Clear current error
   const clearError = useCallback(() => {

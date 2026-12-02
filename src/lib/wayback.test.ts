@@ -696,3 +696,109 @@ describe("WaybackClient with null proxy", () => {
     expect(snapshot?.timestamp).toBe("20261122154555");
   });
 });
+
+describe("WaybackClient proxy chain", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function okJsonResponse(data: unknown): Response {
+    return {
+      ok: true,
+      status: 200,
+      statusText: "OK",
+      json: async () => data,
+    } as Response;
+  }
+
+  function okHtmlResponse(html: string): Response {
+    const encoder = new TextEncoder();
+    const bytes = encoder.encode(html);
+    let offset = 0;
+    return {
+      ok: true,
+      status: 200,
+      statusText: "OK",
+      body: {
+        getReader: () => ({
+          read: () => {
+            if (offset >= bytes.length) {
+              return Promise.resolve({ done: true, value: undefined });
+            }
+            const chunk = bytes.slice(offset, offset + 1024);
+            offset += chunk.length;
+            return Promise.resolve({ done: false, value: chunk });
+          },
+        }),
+      },
+    } as Response;
+  }
+
+  test("listSnapshots falls through to the second proxy when the first fails", async () => {
+    const client = new WaybackClient([
+      "https://proxy-one.example",
+      "https://proxy-two.example",
+    ]);
+    vi.mocked(fetch)
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(okJsonResponse(cdxExampleData));
+
+    const snapshots = await client.listSnapshots("http://example.com/");
+    expect(snapshots.length).toBeGreaterThan(0);
+    const calls = vi.mocked(fetch).mock.calls;
+    expect(calls).toHaveLength(2);
+    expect(String(calls[0][0]).startsWith("https://proxy-one.example/?url=")).toBe(true);
+    expect(String(calls[1][0]).startsWith("https://proxy-two.example/?url=")).toBe(true);
+  });
+
+  test("listSnapshots falls through when the first proxy returns 500", async () => {
+    const client = new WaybackClient([
+      "https://proxy-one.example",
+      "https://proxy-two.example",
+    ]);
+    vi.mocked(fetch)
+      .mockResolvedValueOnce({ ok: false, status: 500, statusText: "Error" } as Response)
+      .mockResolvedValueOnce(okJsonResponse(cdxExampleData));
+
+    const snapshots = await client.listSnapshots("http://example.com/");
+    expect(snapshots.length).toBeGreaterThan(0);
+    expect(vi.mocked(fetch).mock.calls).toHaveLength(2);
+  });
+
+  test("fetchSnapshot falls through to the second proxy when the first fails", async () => {
+    const client = new WaybackClient([
+      "https://proxy-one.example",
+      "https://proxy-two.example",
+    ]);
+    vi.mocked(fetch)
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(
+        okHtmlResponse("<html><head><title>t</title></head><body><p>hi</p></body></html>"),
+      );
+
+    const html = await client.fetchSnapshot({
+      timestamp: "20261122030900",
+      originalUrl: "http://example.com/",
+      statusCode: 200,
+      digest: "ABC123",
+      length: 1234,
+    });
+    expect(html).toContain("hi");
+    expect(vi.mocked(fetch).mock.calls).toHaveLength(2);
+  });
+
+  test("listSnapshots throws when every proxy fails", async () => {
+    const client = new WaybackClient([
+      "https://proxy-one.example",
+      "https://proxy-two.example",
+    ]);
+    vi.mocked(fetch).mockRejectedValue(new TypeError("Failed to fetch"));
+
+    await expect(client.listSnapshots("http://example.com/")).rejects.toBeInstanceOf(WaybackError);
+    expect(vi.mocked(fetch).mock.calls).toHaveLength(2);
+  });
+});

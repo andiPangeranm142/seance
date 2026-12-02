@@ -72,6 +72,15 @@ snapshots or read snapshot HTML without a proxy. The Worker (`worker/proxy.ts`,
 adds `Access-Control-Allow-Origin: *`, and caps responses at 5 MB. It needs no
 key and no account on the reader's side.
 
+**Two proxies, tried in order.** On 2 Dec 2026 the Worker answered fine from
+a desktop network but was unreachable from a phone on a mobile network
+(while archive.org itself still worked there), so the app fell back to the
+embedded frame. The same proxy logic now also runs as a Cloudflare Pages
+Function (`pages-fallback/functions/proxy.ts`) at
+`https://seance-proxy-fallback.pages.dev/proxy`. The app tries the Worker
+first, then the Pages Function, and only then falls back. Set the second URL
+with `VITE_WAYBACK_PROXY_URL_2`. Keep both proxy files in sync.
+
 **Fallback:** without a proxy (or when the proxy is unreachable), Séance
 falls back to the Availability API directly from the browser and shows the
 closest snapshot in an embedded frame (no scripts, so no Wayback toolbar;

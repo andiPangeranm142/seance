@@ -150,14 +150,67 @@ export function parseCdxRows(json: unknown): Snapshot[] {
  * WaybackClient class for interacting with the Wayback Machine.
  */
 export class WaybackClient {
-  private proxyUrl: string | null;
+  private proxyUrls: string[];
 
   /**
    * Create a new WaybackClient.
-   * @param proxyUrl - The proxy URL, or null to use direct (fallback) mode
+   * @param proxyUrl - One proxy URL, a list tried in order, or null for
+   * direct (fallback) mode. The chain exists because some networks cannot
+   * reach the Worker (workers.dev) while the Pages Function (pages.dev)
+   * still answers, and vice versa.
    */
-  constructor(proxyUrl: string | null) {
-    this.proxyUrl = proxyUrl;
+  constructor(proxyUrl: string | string[] | null) {
+    if (!proxyUrl) {
+      this.proxyUrls = [];
+    } else if (Array.isArray(proxyUrl)) {
+      this.proxyUrls = proxyUrl.filter((u) => typeof u === "string" && u.length > 0);
+    } else {
+      this.proxyUrls = [proxyUrl];
+    }
+  }
+
+  /**
+   * Fetch an upstream URL through the proxy chain, in order.
+   * Returns the first response with an ok status. Throws a WaybackError
+   * ("proxy-down" or "network") only when every proxy in the chain fails.
+   */
+  private async fetchViaProxies(
+    upstreamUrl: string,
+    init: { method: "GET"; headers: Record<string, string> },
+  ): Promise<Response> {
+    if (this.proxyUrls.length === 0) {
+      throw new WaybackError("proxy-down", "No proxy configured");
+    }
+    let lastError: WaybackError | null = null;
+    for (const proxy of this.proxyUrls) {
+      const proxiedUrl = `${proxy}/?url=${encodeURIComponent(upstreamUrl)}`;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+      try {
+        const response = await fetch(proxiedUrl, {
+          method: init.method,
+          signal: controller.signal,
+          headers: init.headers,
+        });
+        if (!response.ok) {
+          lastError = new WaybackError("proxy-down", `Proxy returned status ${response.status}`);
+          continue;
+        }
+        return response;
+      } catch (error: unknown) {
+        if (error instanceof Error && error.name === "AbortError") {
+          lastError = new WaybackError("proxy-down", "Proxy request timed out");
+        } else {
+          lastError = new WaybackError(
+            "network",
+            `Network error: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        }
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+    throw lastError ?? new WaybackError("proxy-down", "All proxies failed");
   }
 
   /**
@@ -182,31 +235,11 @@ export class WaybackClient {
     // The worker proxy takes the full upstream URL as ?url= (see worker/proxy.ts).
     const encodedUrl = encodeURIComponent(url);
     const upstreamCdx = `https://web.archive.org/cdx/search/cdx?url=${encodedUrl}&collapse=timestamp:6&filter=statuscode:200&fl=timestamp,original,statuscode,digest,length&limit=200&output=json`;
-    const cdxUrl = this.proxyUrl
-      ? `${this.proxyUrl}/?url=${encodeURIComponent(upstreamCdx)}`
-      : upstreamCdx;
-
     try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
-      let response: Response;
-
-      if (this.proxyUrl) {
-        response = await fetch(cdxUrl, {
-          method: "GET",
-          signal: controller.signal,
-          headers: {
-            "Accept": "application/json",
-          },
-        });
-      } else {
-        // Direct fetch (no proxy) - for Availability API fallback mode
-        // This should not be used for CDX as it lacks CORS
-        throw new WaybackError("proxy-down", "CDX queries require proxy");
-      }
-
-      clearTimeout(timeoutId);
+      const response = await this.fetchViaProxies(upstreamCdx, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+      });
 
       if (!response.ok) {
         throw new WaybackError("proxy-down", `Proxy returned status ${response.status}`);
@@ -342,30 +375,11 @@ export class WaybackClient {
     // The worker proxy takes the full upstream URL as ?url= (see worker/proxy.ts).
     const encodedUrl = encodeURIComponent(snapshot.originalUrl);
     const upstreamSnapshot = `https://web.archive.org/web/${snapshot.timestamp}id_/${encodedUrl}`;
-    const snapshotUrl = this.proxyUrl
-      ? `${this.proxyUrl}/?url=${encodeURIComponent(upstreamSnapshot)}`
-      : upstreamSnapshot;
-
     try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
-      let response: Response;
-
-      if (this.proxyUrl) {
-        response = await fetch(snapshotUrl, {
-          method: "GET",
-          signal: controller.signal,
-          headers: {
-            "Accept": "text/html",
-          },
-        });
-      } else {
-        // Direct fetch (no proxy) - for fallback mode
-        throw new WaybackError("proxy-down", "Snapshot fetch requires proxy");
-      }
-
-      clearTimeout(timeoutId);
+      const response = await this.fetchViaProxies(upstreamSnapshot, {
+        method: "GET",
+        headers: { Accept: "text/html" },
+      });
 
       if (!response.ok) {
         throw new WaybackError("proxy-down", `Proxy returned status ${response.status}`);

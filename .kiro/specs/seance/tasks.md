@@ -265,3 +265,22 @@ non-functional section.
   - Acceptance: full suite green; live E2E: summon the placeholder URL,
     see the error with the button, click it, and the example.com homepage
     resurrects; 390px screenshot shows the gold Summon button.
+
+- [ ] **T29. Wave 8: second proxy (Pages Function) + fallback loading state (2 Dec, from Andi testing on his phone)**
+  - Andi pasted https://vine.co/ on his iPhone and got "Proxy unavailable"
+    with a blank white frame. The Worker was up (CDX 200 from this machine),
+    but his phone could not reach workers.dev while archive.org still
+    worked, so the app fell back. The frame did load minutes later (Vine
+    archived-state notice), it was just slow with no loading state.
+  - Fix: same proxy logic deployed as a Cloudflare Pages Function
+    (`pages-fallback/functions/proxy.ts`, `seance-proxy-fallback.pages.dev/proxy`);
+    WaybackClient tries the Worker first, then the Pages Function, and only
+    then falls back to the Availability API (new `VITE_WAYBACK_PROXY_URL_2`).
+    The fallback frame now shows "Loading the archived page…" until its
+    onLoad fires, so it never looks like a dead white box.
+  - Files: `pages-fallback/functions/proxy.ts`, `src/lib/wayback.ts`,
+    `src/hooks/useWayback.ts`, `src/App.tsx`, `src/index.css`, `README.md`,
+    `tasks.md` (+ tests).
+  - Acceptance: full suite green; both proxy URLs return CDX 200 via curl;
+    live E2E: the reader view still works; Andi tests vine.co from his phone
+    (the only check that proves pages.dev gets through his network).

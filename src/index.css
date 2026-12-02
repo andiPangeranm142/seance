@@ -844,3 +844,8 @@ a {
   color: var(--danger);
   font-size: 0.9rem;
 }
+
+.fallback-loading {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+}

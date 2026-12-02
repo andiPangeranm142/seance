@@ -26,15 +26,20 @@ import { normalizeUrl, domainOnlyUrl } from "./lib/url";
 import { archiveUrlFor } from "./lib/share";
 import { buildDeepLink, parseDeepLink } from "./lib/deeplink";
 
-// Get proxy URL from environment (or null for fallback mode)
-const proxyUrl = import.meta.env.VITE_WAYBACK_PROXY_URL ?? null;
+// Proxy chain, in order: the Worker first, the Pages Function second.
+// A network that cannot reach workers.dev falls through to pages.dev
+// before the app gives up and uses the Availability API fallback.
+const proxyUrls = [
+  import.meta.env.VITE_WAYBACK_PROXY_URL,
+  import.meta.env.VITE_WAYBACK_PROXY_URL_2,
+].filter((u): u is string => typeof u === "string" && u.length > 0);
 
 /**
  * Main App component - orchestrates the séance lifecycle.
  */
 export default function App(): React.ReactNode {
   const { state, snapshots, fallbackSnapshot, selectedSnapshot, error, fallbackMode, progress, summon, selectSnapshot, clearError } = useWayback(
-    proxyUrl,
+    proxyUrls,
     {
       onResurrected: handleResurrected,
     },
@@ -46,6 +51,16 @@ export default function App(): React.ReactNode {
 
   // Track failed snapshots (failed to load individually)
   const [failedSnapshots, setFailedSnapshots] = useState<Map<string, string>>(new Map());
+
+  // Whether the fallback iframe finished loading its archived page.
+  // The Wayback replay can take a while on mobile; without this the
+  // frame looks like a dead white box while it loads.
+  const [fallbackFrameLoaded, setFallbackFrameLoaded] = useState(false);
+
+  // A new fallback snapshot means a new frame load
+  useEffect(() => {
+    setFallbackFrameLoaded(false);
+  }, [fallbackSnapshot]);
 
   // Track the last summoned URL so a no-snapshots error can offer a
   // one-click "Try domain only" retry.
@@ -279,6 +294,11 @@ export default function App(): React.ReactNode {
               iframe from taking over our page or accessing device features.
               This keeps the embedded archive isolated while still functional.
             */}
+            {!fallbackFrameLoaded && (
+              <p className="fallback-loading" role="status">
+                Loading the archived page…
+              </p>
+            )}
             <div className="fallback-iframe-wrapper">
               <iframe
                 className="fallback-iframe"
@@ -288,6 +308,7 @@ export default function App(): React.ReactNode {
                 loading="lazy"
                 referrerPolicy="no-referrer"
                 allow="encrypted-media; picture-in-picture"
+                onLoad={() => setFallbackFrameLoaded(true)}
               />
             </div>
             <p className="fallback-archive-link">

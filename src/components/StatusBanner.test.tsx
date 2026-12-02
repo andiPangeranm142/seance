@@ -157,3 +157,12 @@ describe("StatusBanner", () => {
     });
   });
 });
+
+describe("StatusBanner success", () => {
+  test("announces the message in a polite live region", () => {
+    render(<StatusBanner status="success" message="Resurrection complete: Hello" />);
+    const region = screen.getByRole("status");
+    expect(region).toHaveAttribute("aria-live", "polite");
+    expect(region).toHaveTextContent("Resurrection complete: Hello");
+  });
+});

@@ -5,6 +5,7 @@
  * with re-summon and remove functionality.
  */
 
+import { useState } from "react";
 import { GraveyardEntry } from "../lib/storage";
 import { formatDisplay } from "../lib/time";
 
@@ -28,6 +29,7 @@ export interface GraveyardProps {
  * - Newest-first rendering (sorted by resurrectedAt)
  * - Re-summon button (calls onResummon with entry)
  * - Remove button (calls onRemove with entry url)
+ * - Search input filtering entries by URL or title
  * - Empty state when no entries
  */
 export default function Graveyard({
@@ -35,10 +37,20 @@ export default function Graveyard({
   onResummon,
   onRemove,
 }: GraveyardProps): React.ReactNode {
+  const [filter, setFilter] = useState("");
+
   // Sort by resurrectedAt newest-first (create copy, do not mutate prop)
   const sorted = [...entries].sort((a, b) => {
     return new Date(b.resurrectedAt).getTime() - new Date(a.resurrectedAt).getTime();
   });
+
+  // Filter by URL or title (case-insensitive substring)
+  const needle = filter.trim().toLowerCase();
+  const visible = needle
+    ? sorted.filter(
+        (e) => e.url.toLowerCase().includes(needle) || e.title.toLowerCase().includes(needle),
+      )
+    : sorted;
 
   // Empty state
   if (sorted.length === 0) {
@@ -52,8 +64,22 @@ export default function Graveyard({
   return (
     <section className="graveyard" role="status" aria-live="polite" aria-label="Resurrection graveyard">
       <h2 className="graveyard-title">Graveyard</h2>
+      <label htmlFor="graveyard-search" className="graveyard-search-label">
+        Search graveyard
+      </label>
+      <input
+        id="graveyard-search"
+        type="search"
+        className="graveyard-search"
+        placeholder="Filter by URL or title"
+        value={filter}
+        onChange={(e) => setFilter(e.target.value)}
+      />
+      {visible.length === 0 && (
+        <p className="graveyard-empty">No graveyard entries match your search.</p>
+      )}
       <ul className="graveyard-list" role="list">
-        {sorted.map((entry) => {
+        {visible.map((entry) => {
           const displayDate = formatDisplay(entry.timestamp);
 
           return (

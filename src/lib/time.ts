@@ -150,3 +150,35 @@ function getMonthName(monthIndex: number): string {
   ];
   return monthNames[monthIndex];
 }
+
+/**
+ * Pick the candidate timestamp closest in time to the target.
+ *
+ * @param target - A 14-digit Wayback timestamp
+ * @param candidates - 14-digit Wayback timestamps to choose from
+ * @returns The closest candidate (earliest wins ties), or null if there are
+ *   no candidates or the target is invalid. Invalid candidates are skipped.
+ */
+export function nearestTimestamp(target: string, candidates: readonly string[]): string | null {
+  let targetMs: number;
+  try {
+    targetMs = parseTimestamp(target).getTime();
+  } catch {
+    return null;
+  }
+  let best: string | null = null;
+  let bestDiff = Infinity;
+  for (const candidate of candidates) {
+    let diff: number;
+    try {
+      diff = Math.abs(parseTimestamp(candidate).getTime() - targetMs);
+    } catch {
+      continue;
+    }
+    if (diff < bestDiff || (diff === bestDiff && best !== null && candidate < best)) {
+      best = candidate;
+      bestDiff = diff;
+    }
+  }
+  return best;
+}

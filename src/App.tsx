@@ -9,8 +9,9 @@
  * - error: an error occurred
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import SummonForm from "./components/SummonForm";
+import ExampleLinks from "./components/ExampleLinks";
 import Timeline from "./components/Timeline";
 import ReaderView from "./components/ReaderView";
 import Graveyard from "./components/Graveyard";
@@ -22,6 +23,8 @@ import type { Article } from "./lib/extract";
 import type { GraveyardEntry } from "./lib/storage";
 import type { Snapshot, WaybackError } from "./lib/wayback";
 import { normalizeUrl } from "./lib/url";
+import { archiveUrlFor } from "./lib/share";
+import { buildDeepLink, parseDeepLink } from "./lib/deeplink";
 
 // Get proxy URL from environment (or null for fallback mode)
 const proxyUrl = import.meta.env.VITE_WAYBACK_PROXY_URL ?? null;
@@ -44,8 +47,30 @@ export default function App(): React.ReactNode {
   // Track failed snapshots (failed to load individually)
   const [failedSnapshots, setFailedSnapshots] = useState<Map<string, string>>(new Map());
 
+  // Auto-summon from ?url= and ?ts= on first load. Invalid params are ignored.
+  const deepLinkHandled = useRef(false);
+  useEffect(() => {
+    if (deepLinkHandled.current) return;
+    deepLinkHandled.current = true;
+    const link = parseDeepLink(window.location.search);
+    if (link) {
+      void summon(link.url, link.timestamp);
+    }
+    // Runs once on mount.
+  }, []);
+
   function handleResurrected(article: Article): void {
     setCurrentArticle(article);
+    // Keep the address bar shareable for the current resurrection.
+    window.history.replaceState(
+      null,
+      "",
+      buildDeepLink(
+        `${window.location.origin}${window.location.pathname}`,
+        article.snapshot.originalUrl,
+        article.snapshot.timestamp,
+      ),
+    );
     addToGraveyard(article);
   }
 
@@ -133,8 +158,24 @@ export default function App(): React.ReactNode {
       <main className="app-main">
         {/* Status banner - loading, error, or fallback notices */}
         <StatusBanner
-          status={isSummoning ? "loading" : isError ? "error" : isFallback ? "fallback" : "idle"}
-          message={isError && error ? getErrorMessage(error) : undefined}
+          status={
+            isSummoning
+              ? "loading"
+              : isError
+                ? "error"
+                : isFallback
+                  ? "fallback"
+                  : isReading && currentArticle
+                    ? "success"
+                    : "idle"
+          }
+          message={
+            isError && error
+              ? getErrorMessage(error)
+              : isReading && currentArticle
+                ? `Resurrection complete: ${currentArticle.title}`
+                : undefined
+          }
           stage={progressText}
         />
 
@@ -154,6 +195,7 @@ export default function App(): React.ReactNode {
             progressText={progress}
             onSummon={handleSummon}
           />
+          <ExampleLinks busy={isSummoning} onSummon={handleSummon} />
         </section>
 
         {/* Reading view */}
@@ -199,25 +241,37 @@ export default function App(): React.ReactNode {
               Sandbox flags:
               - allow-forms: Allows forms (needed for archive interaction)
               - allow-popups: Allows popups (needed for archive links)
-              - allow-scripts: Allows scripts (needed for archive page to render)
               - allow-same-origin: Allows same-origin content (needed for archive)
               - allow-modals: Allows modals (needed for some archive features)
               
-              NOTE: We intentionally DO NOT use allow-top-navigation or allow-pointer-lock
+              NOTE: We intentionally DO NOT use allow-scripts, allow-top-navigation
+              or allow-pointer-lock. Archived pages must not run script inside our
+              origin context; the "View on archive.org" button below opens the
+              full interactive snapshot in a new tab instead.
               to prevent the iframe from taking over our page or accessing device features.
               This keeps the embedded archive isolated while still functional.
             */}
             <div className="fallback-iframe-wrapper">
               <iframe
                 className="fallback-iframe"
-                src={`https://web.archive.org/web/${fallbackSnapshot.timestamp}/${fallbackSnapshot.originalUrl}`}
+                src={archiveUrlFor(fallbackSnapshot.timestamp, fallbackSnapshot.originalUrl)}
                 title={`Archive snapshot from ${fallbackSnapshot.timestamp}`}
-                sandbox="allow-forms allow-popups allow-scripts allow-same-origin allow-modals"
+                sandbox="allow-forms allow-popups allow-same-origin allow-modals"
                 loading="lazy"
                 referrerPolicy="no-referrer"
                 allow="encrypted-media; picture-in-picture"
               />
             </div>
+            <p className="fallback-archive-link">
+              <a
+                className="summon-form-button"
+                href={archiveUrlFor(fallbackSnapshot.timestamp, fallbackSnapshot.originalUrl)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                View on archive.org
+              </a>
+            </p>
           </section>
         )}
 

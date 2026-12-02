@@ -229,3 +229,25 @@ describe("SummonForm", () => {
     });
   });
 });
+
+describe("SummonForm / shortcut", () => {
+  test("pressing / focuses the URL input", () => {
+    render(<SummonForm busy={false} onSummon={() => {}} />);
+    fireEvent.keyDown(document.body, { key: "/" });
+    expect(screen.getByLabelText("Enter dead URL")).toHaveFocus();
+  });
+
+  test("pressing / while typing in an input does not steal focus or prevent input", () => {
+    render(
+      <div>
+        <SummonForm busy={false} onSummon={() => {}} />
+        <input aria-label="other" />
+      </div>,
+    );
+    const other = screen.getByLabelText("other");
+    other.focus();
+    const notPrevented = fireEvent.keyDown(other, { key: "/" });
+    expect(notPrevented).toBe(true);
+    expect(other).toHaveFocus();
+  });
+});

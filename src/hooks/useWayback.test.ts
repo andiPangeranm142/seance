@@ -147,6 +147,15 @@ describe("useWayback", () => {
     expect(onResurrected).toHaveBeenCalledTimes(1);
   });
 
+  test("summon with a timestamp starts from the closest snapshot", async () => {
+    const { result } = renderHook(() => useWayback(PROXY_URL));
+    await act(async () => {
+      await result.current.summon("http://example.com/", "20170601000000");
+    });
+    await waitFor(() => expect(result.current.state.status).toBe("reading"));
+    expect(result.current.selectedSnapshot?.timestamp).toBe("20170512143022");
+  });
+
   test("selectSnapshot notifies onResurrected and shows the new article", async () => {
     // Regression: picking a timeline entry left the page blank because
     // selectSnapshot never called onResurrected, so App (which renders the

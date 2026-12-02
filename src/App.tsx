@@ -93,12 +93,12 @@ export default function App(): React.ReactNode {
     addEntry(entry);
   }
 
-  function handleSummon(rawUrl: string): void {
+  function handleSummon(rawUrl: string, timestamp?: string): void {
     // Clear previous state before summoning
     clearError();
     setCurrentArticle(null);
     setFailedSnapshots(new Map());
-    summon(rawUrl);
+    summon(rawUrl, timestamp);
   }
 
   function handleSelectSnapshot(snapshot: Snapshot): void {

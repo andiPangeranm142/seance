@@ -22,7 +22,14 @@ describe("ExampleLinks", () => {
     const onSummon = vi.fn();
     render(<ExampleLinks busy={false} onSummon={onSummon} />);
     fireEvent.click(screen.getByRole("button", { name: "vine.co" }));
-    expect(onSummon).toHaveBeenCalledWith("https://vine.co");
+    expect(onSummon).toHaveBeenCalledWith("https://vine.co", undefined);
+  });
+
+  test("geocities example pins the 2007 GeoCities homepage capture", () => {
+    const onSummon = vi.fn();
+    render(<ExampleLinks busy={false} onSummon={onSummon} />);
+    fireEvent.click(screen.getByRole("button", { name: "geocities.com" }));
+    expect(onSummon).toHaveBeenCalledWith("https://geocities.com", "20070104042307");
   });
 
   test("buttons are disabled while busy", () => {

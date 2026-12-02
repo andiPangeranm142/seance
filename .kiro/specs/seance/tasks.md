@@ -227,3 +227,7 @@ non-functional section.
 
 - [x] **T25. Timeline cross-month selection test**
   - Files: `src/components/Timeline.test.tsx`.
+
+- [x] **T26. Pin geocities.com example to the Jan 2007 capture**
+  - The newest geocities.com capture is the Internet Archive's Petabox page, not a GeoCities page. The example now pins timestamp 20070104042307 (verified Yahoo! GeoCities homepage, title "Yahoo! GeoCities: Get a free web site with easy-to-use site building tools"). ExampleLink gains an optional timestamp, passed through handleSummon to summon.
+  - Files: `src/components/ExampleLinks.tsx`, `src/components/ExampleLinks.test.tsx`, `src/App.tsx`.

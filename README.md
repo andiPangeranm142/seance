@@ -43,8 +43,10 @@ flowchart LR
    offers Copy link, Copy citation, and native Share.
 7. **Examples and shortcuts**: three one-click dead sites under the form
    (vine.co, geocities.com pinned to its Jan 2007 homepage, and
-   blog.posterous.com). Press `/` to focus the URL input, and filter the
-   Graveyard by URL or title.
+   blog.posterous.com). Pasting an example URL opens the same pinned
+   capture as its chip, so a pasted geocities.com shows the 2007 GeoCities
+   homepage instead of the newest capture. Press `/` to focus the URL input,
+   and filter the Graveyard by URL or title.
 
 No API key is needed for the core flow. An optional AI summary is available:
 with a user-provided OpenRouter key (stored only in the browser), the reader

@@ -11,7 +11,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import SummonForm from "./components/SummonForm";
-import ExampleLinks from "./components/ExampleLinks";
+import ExampleLinks, { pinnedTimestampForUrl } from "./components/ExampleLinks";
 import Timeline from "./components/Timeline";
 import ReaderView from "./components/ReaderView";
 import Graveyard from "./components/Graveyard";
@@ -74,7 +74,9 @@ export default function App(): React.ReactNode {
     const link = parseDeepLink(window.location.search);
     if (link) {
       setLastSummonedUrl(link.url);
-      void summon(link.url, link.timestamp);
+      // A deep link without ts for a pinned example still opens the pinned
+      // capture, exactly like pasting the URL or tapping its chip.
+      void summon(link.url, link.timestamp ?? pinnedTimestampForUrl(link.url));
     }
     // Runs once on mount.
   }, []);
@@ -119,7 +121,9 @@ export default function App(): React.ReactNode {
     setCurrentArticle(null);
     setFailedSnapshots(new Map());
     setLastSummonedUrl(rawUrl);
-    summon(rawUrl, timestamp);
+    // A pasted example URL opens its pinned capture unless the caller
+    // already gave a timestamp (the chip does), so paste and chip agree.
+    summon(rawUrl, timestamp ?? pinnedTimestampForUrl(rawUrl));
   }
 
   function handleSelectSnapshot(snapshot: Snapshot): void {

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import ExampleLinks, { EXAMPLE_LINKS } from "./ExampleLinks";
+import ExampleLinks, { EXAMPLE_LINKS, pinnedTimestampForUrl } from "./ExampleLinks";
 import { isHttpUrl } from "../lib/url";
 
 afterEach(cleanup);
@@ -35,5 +35,29 @@ describe("ExampleLinks", () => {
   test("buttons are disabled while busy", () => {
     render(<ExampleLinks busy onSummon={() => {}} />);
     for (const b of screen.getAllByRole("button")) expect(b).toBeDisabled();
+  });
+});
+
+describe("pinnedTimestampForUrl", () => {
+  test("pasted geocities.com resolves to the pinned 2007 capture", () => {
+    expect(pinnedTimestampForUrl("https://geocities.com")).toBe("20070104042307");
+  });
+
+  test("ignores scheme, www, case and trailing slash", () => {
+    expect(pinnedTimestampForUrl("http://geocities.com/")).toBe("20070104042307");
+    expect(pinnedTimestampForUrl("https://www.geocities.com")).toBe("20070104042307");
+    expect(pinnedTimestampForUrl("https://GEOCITIES.COM/")).toBe("20070104042307");
+  });
+
+  test("returns undefined for examples without a pinned capture", () => {
+    expect(pinnedTimestampForUrl("https://vine.co")).toBeUndefined();
+    expect(pinnedTimestampForUrl("https://blog.posterous.com")).toBeUndefined();
+  });
+
+  test("returns undefined for other URLs, subpaths and bad input", () => {
+    expect(pinnedTimestampForUrl("https://geocities.com/some/page")).toBeUndefined();
+    expect(pinnedTimestampForUrl("https://example.com/dead-page")).toBeUndefined();
+    expect(pinnedTimestampForUrl("not a url")).toBeUndefined();
+    expect(pinnedTimestampForUrl("ftp://geocities.com")).toBeUndefined();
   });
 });

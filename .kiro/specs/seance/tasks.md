@@ -284,3 +284,16 @@ non-functional section.
   - Acceptance: full suite green; both proxy URLs return CDX 200 via curl;
     live E2E: the reader view still works; Andi tests vine.co from his phone
     (the only check that proves pages.dev gets through his network).
+
+- [ ] **T30. Wave 9: pasted example URLs open the pinned capture (2 Dec, from Andi testing the paste flow)**
+  - Andi pasted https://geocities.com and got "Welcome to the US Petabox"
+    (the newest capture, 21 Aug 2013), while the geocities.com chip opens
+    the pinned Jan 2007 Yahoo! GeoCities homepage. Paste and chip must agree:
+    new `pinnedTimestampForUrl` helper in `src/components/ExampleLinks.tsx`
+    (matches ignoring scheme, www, case and trailing slash) is applied in
+    `App.tsx` `handleSummon` and in the deep-link effect whenever no
+    timestamp was given explicitly.
+  - Files: `src/components/ExampleLinks.tsx`, `src/App.tsx`, `README.md`,
+    `tasks.md` (+ tests).
+  - Acceptance: full suite green; live E2E: paste geocities.com and the
+    2007 GeoCities homepage resurrects; paste blog.posterous.com unchanged.
